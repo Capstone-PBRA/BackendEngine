@@ -1,0 +1,9 @@
+streamlit==1.66.1
+pandas==3.1.0
+numpy==2.5.4
+pvlib==0.16.1
+pydantic==2.14.1
+pyyaml==6.0.3
+pytest==9.1.1
+# needed by pandas to read/write data/clean/weather.parquet
+pyarrow==26.0.0
