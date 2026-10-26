@@ -1,2 +1,315 @@
-# Every default used by the engine. Each entry: value, unit, source, flag (standard | default).
-# Populated in Phase 2, step 8.
+# Every default used by the engine.
+# Each entry: value, unit, source, flag (standard | default), review.
+#   flag: standard = from a published standard (NBC, EnerGuide); default = project choice.
+#   review: TODO = drafted, not yet confirmed by the team; ok = confirmed.
+# value: null means a Phase 0 decision that has not been made yet.
+
+# --- Archetypes ------------------------------------------------------------
+# One block per building type. Scope is single-detached homes only;
+# keyed by type so others can be added later.
+# Envelope values below apply to all types until GBTAC replies.
+archetypes:
+  single_detached:
+    aspect_ratio:
+      value: 1.5
+      unit: length/width
+      source: default rectangle footprint (Build Plan step 11)
+      flag: default
+      review: TODO
+    storey_height:
+      value: 2.7
+      unit: m
+      source: 2.4 m ceiling + floor framing
+      flag: default
+      review: TODO
+    foundation_type:
+      value: full_basement
+      unit: "-"
+      source: typical Calgary single-detached
+      flag: default
+      review: TODO
+    basement_wall_height:
+      value: 2.4
+      unit: m
+      source: typical full basement
+      flag: default
+      review: TODO
+    basement_above_grade_height:
+      value: 0.6
+      unit: m
+      source: typical; sets the above/below-grade split
+      flag: default
+      review: TODO
+    window_to_wall_ratio:
+      value: 0.15
+      unit: "-"
+      source: typical existing house; NBC 9.36.2.3 max FDWR ~0.33 at 5000 HDD
+      flag: default
+      review: TODO
+    window_split:
+      value: {N: 0.25, E: 0.25, S: 0.25, W: 0.25}
+      unit: fraction of window area
+      source: equal split, no orientation data
+      flag: default
+      review: TODO
+    door_area:
+      value: 3.9
+      unit: m2
+      source: 2 doors x 1.95 m2
+      flag: default
+      review: TODO
+    roof_type:
+      value: pitched_attic
+      unit: "-"
+      source: typical; uses envelope.rsi_attic_ceiling
+      flag: default
+      review: TODO
+    roof_pitch:
+      value: 26.6
+      unit: deg
+      source: 6/12 pitch; also the default PV tilt
+      flag: default
+      review: TODO
+    ventilation_rate:
+      value: 22
+      unit: L/s
+      source: NBC Table 9.32.3.3 principal rate, 3 bedrooms - verify
+      flag: standard
+      review: TODO
+    hrv_fan_power:
+      value: 60
+      unit: W
+      source: typical continuous HRV
+      flag: default
+      review: TODO
+    hrv_run_hours:
+      value: 8760
+      unit: h/yr
+      source: continuous operation
+      flag: default
+      review: TODO
+
+# --- Envelope: NBC 9.36 prescriptive, Climate Zone 7A ---------------------
+# Effective RSI. Values differ with/without HRV; "no HRV" values used here.
+envelope:
+  rsi_attic_ceiling:
+    value: 10.43
+    unit: m2K/W
+    source: NBC 9.36.2.6, Table 9.36.2.6.-A (Zone 7A, no HRV) - verify edition
+    flag: standard
+    review: TODO
+  rsi_cathedral_or_flat_roof:
+    value: 5.02
+    unit: m2K/W
+    source: NBC 9.36.2.6, Table 9.36.2.6.-A (Zone 7A, no HRV) - verify edition
+    flag: standard
+    review: TODO
+  rsi_above_grade_wall:
+    value: 3.08
+    unit: m2K/W
+    source: NBC 9.36.2.6, Table 9.36.2.6.-A (Zone 7A, no HRV) - verify edition
+    flag: standard
+    review: TODO
+  rsi_floor_over_unheated:
+    value: 5.02
+    unit: m2K/W
+    source: NBC 9.36.2.6, Table 9.36.2.6.-A (Zone 7A, no HRV) - verify edition
+    flag: standard
+    review: TODO
+  rsi_foundation_wall:
+    value: 3.46
+    unit: m2K/W
+    source: NBC 9.36.2.8, Table 9.36.2.8.-A (Zone 7A, no HRV) - verify edition
+    flag: standard
+    review: TODO
+  rsi_slab_below_grade_unheated:
+    value: null
+    unit: m2K/W
+    source: NBC 9.36.2.8 - look up Zone 7A value
+    flag: standard
+    review: TODO
+  u_window:
+    value: 1.60
+    unit: W/m2K
+    source: NBC 9.36.2.7, Table 9.36.2.7.-A (Zone 7A max U) - verify edition
+    flag: standard
+    review: TODO
+  u_door:
+    value: 1.60
+    unit: W/m2K
+    source: NBC 9.36.2.7 (Zone 7A max U) - verify edition
+    flag: standard
+    review: TODO
+  shgc_window:
+    value: 0.40
+    unit: "-"
+    source: typical double-glazed low-e; NBC sets no minimum
+    flag: default
+    review: TODO
+  ach50:
+    value: 2.5
+    unit: 1/h at 50 Pa
+    source: NBC 9.36.5 reference house airtightness - verify
+    flag: standard
+    review: TODO
+  ach50_to_natural_divisor:
+    value: 20
+    unit: "-"
+    source: Build Plan Phase 0 (ACH50 / 20 rule of thumb)
+    flag: default
+    review: TODO
+
+# --- EnerGuide standard operating conditions -------------------------------
+operating:
+  indoor_setpoint:
+    value: 21
+    unit: degC
+    source: EnerGuide Rating System standard operating conditions
+    flag: standard
+    review: TODO
+  occupants:
+    value: 3
+    unit: persons
+    source: EnerGuide Rating System standard operating conditions
+    flag: standard
+    review: TODO
+  dhw_draw:
+    value: null
+    range: [158, 197]
+    unit: L/day
+    source: EnerGuide Rating System; Phase 0 to pick a single value
+    flag: standard
+    review: TODO
+  baseload_electricity:
+    value: 19.5
+    unit: kWh/day
+    source: EnerGuide Rating System (lights + appliances + other)
+    flag: standard
+    review: TODO
+  water_inlet_temp:
+    value: null
+    unit: degC
+    source: Phase 0 decision (Calgary mains temperature)
+    flag: default
+    review: TODO
+  water_delivery_temp:
+    value: null
+    unit: degC
+    source: Phase 0 decision
+    flag: default
+    review: TODO
+  solar_utilization_factor:
+    value: null
+    unit: "-"
+    # Applied once only: solar gain (step 14) is raw, eta applied in
+    # Q_heating = loss - eta x solar (step 15).
+    source: Phase 0 decision (eta)
+    flag: default
+    review: TODO
+
+# --- Equipment -------------------------------------------------------------
+equipment:
+  furnace_afue:
+    value: 0.95
+    unit: "-"
+    source: NBC 9.36.3.10 / federal minimum for gas furnaces - verify
+    flag: standard
+    review: TODO
+  ashp_cop:
+    value: null
+    unit: "-"
+    source: Phase 0 DP2 (rated vs field COP)
+    flag: default
+    review: TODO
+  gshp_cop:
+    value: null
+    unit: "-"
+    source: Phase 0 decision
+    flag: default
+    review: TODO
+  dhw_uef:
+    value: null
+    unit: "-"
+    source: Phase 0 decision (depends on water heater type)
+    flag: default
+    review: TODO
+  hrv_recovery_efficiency:
+    value: 0.60
+    unit: "-"
+    source: NBC 9.36.3.9 minimum sensible recovery efficiency - verify
+    flag: standard
+    review: TODO
+
+# --- Production ------------------------------------------------------------
+pv:
+  usable_roof_fraction:
+    value: 0.75
+    unit: "-"
+    source: Build Plan step 20
+    flag: default
+    review: TODO
+  module_efficiency:
+    value: 0.20
+    unit: "-"
+    source: typical monocrystalline module
+    flag: default
+    review: TODO
+  system_derate:
+    value: 0.86
+    unit: "-"
+    source: NREL PVWatts default 14% system losses
+    flag: default
+    review: TODO
+  shading_factor:
+    value: 1.0
+    unit: "-"
+    source: no shading assumed
+    flag: default
+    review: TODO
+
+solar_thermal:
+  sizing_rule:
+    value: match_dhw_demand
+    unit: "-"
+    source: Phase 0 DP1 (size to hot-water demand, rest of roof to PV)
+    flag: default
+    review: TODO
+  collector_efficiency:
+    value: null
+    unit: "-"
+    source: Phase 0 decision
+    flag: default
+    review: TODO
+
+# --- Constants -------------------------------------------------------------
+constants:
+  kwh_per_gj:
+    value: 277.8
+    unit: kWh/GJ
+    source: unit conversion
+    flag: standard
+    review: ok
+  air_heat_capacity:
+    value: 0.33
+    unit: Wh/(m3 K)
+    source: rho_air x cp_air; infiltration loss = 0.33 x ACH x V
+    flag: standard
+    review: ok
+  ventilation_factor:
+    value: 1.2
+    unit: W/((L/s) K)
+    source: rho_air x cp_air per L/s
+    flag: standard
+    review: ok
+  rsi_to_r:
+    value: 5.678
+    unit: (ft2 F h/Btu)/(m2 K/W)
+    source: unit conversion, R = RSI x 5.678
+    flag: standard
+    review: ok
+  water_specific_heat:
+    value: 4.186
+    unit: kJ/(kg K)
+    source: physical constant, used in Build Plan step 17
+    flag: standard
+    review: ok
