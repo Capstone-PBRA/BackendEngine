@@ -1,1 +1,101 @@
-"""Building geometry: footprint, wall/roof/foundation areas, volume."""
+"""Building geometry: footprint, wall/roof/foundation areas, volume (Build Plan step 11).
+
+The house is a rectangle at the archetype aspect ratio with the long side as
+the front facade, plus one full basement level. The gable ridge runs parallel
+to the front, and the whole roof is treated as one plane facing whichever of
+front or back is closer to south.
+"""
+import math
+from dataclasses import dataclass
+
+from engine.resolver import ResolvedInputs
+
+COMPASS = ("N", "E", "S", "W")
+
+
+@dataclass(frozen=True)
+class Facade:
+    azimuth: float
+    compass: str          # nearest of N/E/S/W; picks the window_split share
+    gross_area: float     # above-grade wall, m2
+    window_area: float
+
+
+@dataclass(frozen=True)
+class Geometry:
+    footprint: float
+    length: float         # front/back facades
+    width: float          # side facades
+    perimeter: float
+    above_grade_height: float
+    facades: tuple[Facade, ...]
+    gross_wall_area: float
+    window_area: float
+    door_area: float
+    wall_area: float      # net above-grade wall: gross - windows - doors
+    basement_wall_area: float
+    slab_area: float
+    ceiling_area: float   # insulated roof plane: attic floor or sloped roof
+    roof_area: float      # roof plane available for PV and solar thermal
+    roof_tilt: float
+    roof_azimuth: float
+    volume: float
+
+
+def compass_of(azimuth: float) -> str:
+    return COMPASS[math.floor((azimuth % 360) / 90 + 0.5) % 4]
+
+
+def angle_between(a: float, b: float) -> float:
+    return abs((a - b + 180) % 360 - 180)
+
+
+def compute(r: ResolvedInputs) -> Geometry:
+    floors = r["building.floors"]
+    footprint = r["building.floor_area_m2"] / (floors + 1)
+    width = math.sqrt(footprint / r["building.aspect_ratio"])
+    length = footprint / width
+    perimeter = 2 * (length + width)
+    height = floors * r["building.storey_height"]
+    basement_height = r["building.basement_wall_height"]
+
+    gross_wall = perimeter * height
+    window_total = r["building.window_to_wall_ratio"] * gross_wall
+    split = r["building.window_split"]
+    front = r["building.orientation_deg"]
+    facades = []
+    for offset, side in ((0, length), (90, width), (180, length), (270, width)):
+        az = (front + offset) % 360
+        compass = compass_of(az)
+        facades.append(Facade(az, compass, side * height, window_total * split.get(compass, 0.0)))
+
+    doors = r["building.door_area"]
+    net_wall = gross_wall - window_total - doors
+    if net_wall <= 0:
+        raise ValueError("windows and doors exceed the above-grade wall area")
+
+    roof_type = r["roof.roof_type"]
+    tilt = 0.0 if roof_type == "flat" else r["roof.roof_pitch"]
+    roof_area = footprint / math.cos(math.radians(tilt))
+    back = (front + 180) % 360
+    roof_azimuth = front if angle_between(front, 180) <= angle_between(back, 180) else back
+
+    return Geometry(
+        footprint=footprint,
+        length=length,
+        width=width,
+        perimeter=perimeter,
+        above_grade_height=height,
+        facades=tuple(facades),
+        gross_wall_area=gross_wall,
+        window_area=window_total,
+        door_area=doors,
+        wall_area=net_wall,
+        basement_wall_area=perimeter * basement_height,
+        slab_area=footprint,
+        ceiling_area=footprint if roof_type == "pitched_attic" else roof_area,
+        roof_area=roof_area,
+        roof_tilt=tilt,
+        roof_azimuth=roof_azimuth,
+        volume=footprint * (height + basement_height),
+    )

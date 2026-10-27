@@ -4,7 +4,7 @@ import pytest
 
 MODULES = [
     "inputs", "climate", "geometry", "envelope", "heating",
-    "dhw", "baseload", "production", "balance", "resolver",
+    "dhw", "baseload", "production", "balance", "resolver", "model",
 ]
 
 

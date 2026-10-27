@@ -231,6 +231,12 @@ roof:
     source: 6/12 pitch; also the default PV tilt
     flag: default
     review: TODO
+  ground_albedo:
+    value: 0.2
+    unit: "-"
+    source: Phase 4 - typical ground reflectance for pvlib transposition
+    flag: default
+    review: TODO
   pv_usable_roof_fraction:
     value: 0.75
     unit: "-"
@@ -313,6 +319,12 @@ operating:
     # Applied once only: solar gain (step 14) is raw, eta applied in
     # Q_heating = loss - eta x solar (step 15).
     source: Phase 0 - starting value (range 0.5-0.9), calibrate against test house in Phase 5
+    flag: default
+    review: TODO
+  solar_gain_hours:
+    value: all
+    unit: "-"
+    source: Phase 4 (Build Plan step 14) - window gains summed over all 8760 hours
     flag: default
     review: TODO
 

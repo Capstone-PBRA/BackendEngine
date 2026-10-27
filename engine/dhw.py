@@ -1,1 +1,27 @@
-"""Domestic hot water energy."""
+"""Domestic hot water energy (Build Plan step 17)."""
+from dataclasses import dataclass
+
+from engine.resolver import ResolvedInputs
+
+HEATER_FUEL = {
+    "gas_tank": "gas",
+    "condensing_tankless": "gas",
+    "electric_tank": "electricity",
+    "heat_pump": "electricity",
+}
+
+
+@dataclass(frozen=True)
+class Dhw:
+    thermal_demand: float   # kWh/yr of heat delivered to the water
+    uef: float
+    fuel: str
+    energy: float           # kWh/yr of fuel
+
+
+def compute(r: ResolvedInputs) -> Dhw:
+    delta_t = r["operating.water_delivery_temp"] - r["operating.water_inlet_temp"]
+    # L/day x kJ/(kg K) x K -> kJ/day (1 L water = 1 kg); / 3600 -> kWh/day
+    demand = r["operating.dhw_draw"] * r["constants.water_specific_heat"] * delta_t / 3600 * 365
+    uef = r["systems.dhw_uef"]
+    return Dhw(demand, uef, HEATER_FUEL[r["systems.dhw_heater"]], demand / uef)

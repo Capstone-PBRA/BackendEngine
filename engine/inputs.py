@@ -106,6 +106,7 @@ class Systems(_Section):
 class Roof(_Section):
     roof_type: Literal["pitched_attic", "cathedral", "flat"] | None = None
     roof_pitch: float | None = Field(None, ge=0, lt=90)
+    ground_albedo: float | None = Field(None, ge=0, le=1)
     pv_usable_roof_fraction: float | None = Field(None, ge=0, le=1)
     pv_module_efficiency: float | None = Field(None, gt=0, le=1)
     pv_system_derate: float | None = Field(None, gt=0, le=1)
@@ -122,6 +123,7 @@ class Operating(_Section):
     water_inlet_temp: float | None = None
     water_delivery_temp: float | None = None
     solar_utilization_factor: float | None = Field(None, ge=0, le=1)
+    solar_gain_hours: Literal["all"] | None = None
 
 
 class HouseInput(_Section):
