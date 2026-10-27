@@ -50,6 +50,24 @@ def test_electricity_view_solar_thermal_offsets_electric_heater():
     assert v.gas == pytest.approx(bal.totals.gas)
 
 
+@pytest.mark.parametrize("net, consumption, expected", [
+    (0, 10_000, "Net zero"),
+    (500, 10_000, "Net zero"),
+    (-2_000, 10_000, "Within model uncertainty"),   # exactly 20 %
+    (-2_001, 10_000, "Not net zero"),
+    (-1, 0, "Not net zero"),
+])
+def test_net_zero_status(net, consumption, expected):
+    assert balance.net_zero_status(net, consumption) == expected
+
+
+def test_each_view_has_its_own_status():
+    _, _, b, bal = build()
+    # gas house: the combined view falls far short; electricity alone is covered by 9,000 kWh of PV
+    assert bal.all_energy.status == "Not net zero"
+    assert bal.electricity_only.status == "Net zero" and b.total < 9_000
+
+
 def test_all_electric_house_has_no_gas():
     h, d, b, bal = build(systems={"heating_system": "ashp", "dhw_heater": "electric_tank"})
     assert bal.totals.gas == 0

@@ -7,7 +7,24 @@ import pandas as pd
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from common import LOSS_LABELS, fmt  # noqa: E402
+from common import LOSS_LABELS, fmt, fmt_signed  # noqa: E402
+
+from engine.balance import MODEL_UNCERTAINTY  # noqa: E402
+
+# status colour + icon, never colour alone
+STATUS_STYLE = {
+    "Net zero": ("green", ":material/check_circle:"),
+    "Within model uncertainty": ("orange", ":material/info:"),
+    "Not net zero": ("red", ":material/cancel:"),
+}
+STATUS_HELP = (f"Net zero: production ≥ consumption over the year. Within model uncertainty: the shortfall is "
+               f"no more than {MODEL_UNCERTAINTY:.0%} of consumption, the engine's validation tolerance against "
+               "EnerGuide, so it can't be told apart from net zero. Not net zero: a larger shortfall.")
+
+
+def status_badge(status: str) -> None:
+    color, icon = STATUS_STYLE[status]
+    st.badge(status, icon=icon, color=color, help=STATUS_HELP)
 
 st.set_page_config(page_title="Results - PBRA", layout="wide")
 st.title("Results")
@@ -28,18 +45,23 @@ if run.resolved.get("envelope.rsi_slab_below_grade_unheated").source.startswith(
 
 # --- Net-zero balance: both D2 views ------------------------------------
 st.subheader("Net-zero balance")
-st.caption("Production minus consumption, per year. Positive means the house produces more than it uses.")
+st.caption("Production minus consumption, per year: **+** is a surplus (the house produces more than it uses), "
+           "**−** is a shortfall.")
 left, right = st.columns(2)
 with left.container(border=True):
     st.markdown("**All energy combined**")
-    st.metric("Net balance", fmt(b.all_energy.net, "kWh"), help="PV + solar thermal + ground-source heat, minus electricity + gas")
+    st.metric("Net balance", fmt_signed(b.all_energy.net, "kWh"), help="PV + solar thermal + ground-source heat, minus electricity + gas")
+    status_badge(b.all_energy.status)
     st.caption(f"Production {fmt(b.all_energy.production, 'kWh')} · consumption {fmt(b.all_energy.consumption, 'kWh')} "
-               f"({fmt(gj(b.all_energy.net), 'GJ', 1)} net)")
+               f"({fmt_signed(gj(b.all_energy.net), 'GJ', 1)} net)")
 with right.container(border=True):
     st.markdown("**Electricity only (gas separate)**")
-    st.metric("Net electricity", fmt(b.electricity_only.net, "kWh"), help="PV minus electricity use")
+    st.metric("Net electricity", fmt_signed(b.electricity_only.net, "kWh"), help="PV minus electricity use")
+    status_badge(b.electricity_only.status)
     st.caption(f"PV {fmt(b.electricity_only.pv, 'kWh')} · electricity {fmt(b.electricity_only.electricity, 'kWh')} · "
                f"gas still used {fmt(b.electricity_only.gas, 'kWh')} ({fmt(gj(b.electricity_only.gas), 'GJ', 1)})")
+    if b.electricity_only.gas > 0:
+        st.caption("This view covers electricity only; the gas above is not offset by anything.")
     if b.electricity_only.solar_thermal_offset:
         st.caption(f"Solar thermal avoids {fmt(b.electricity_only.solar_thermal_offset, 'kWh')} of water-heater fuel.")
 

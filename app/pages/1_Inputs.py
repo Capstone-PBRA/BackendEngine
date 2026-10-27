@@ -7,7 +7,7 @@ import streamlit as st
 from pydantic import ValidationError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from common import default_entry, run_house, save_run, test_house  # noqa: E402
+from common import default_entry, fmt_signed, run_house, save_run, test_house  # noqa: E402
 
 from engine.resolver import LocationError, ResolveError  # noqa: E402
 
@@ -285,6 +285,6 @@ if submitted:
     else:
         r = st.session_state["current"].results
         st.success(
-            f"Done. Net balance (all energy): {r.balance.all_energy.net:,.0f} kWh/yr. "
+            f"Done. Net balance (all energy): {fmt_signed(r.balance.all_energy.net, 'kWh/yr')}. "
             "Open **Results** in the sidebar for the full breakdown."
         )

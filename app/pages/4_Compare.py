@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from common import key_metrics  # noqa: E402
+from common import fmt_signed, key_metrics  # noqa: E402
 
 st.set_page_config(page_title="Compare - PBRA", layout="wide")
 st.title("Compare")
@@ -60,6 +60,7 @@ for i, (label, (value, unit, higher_better)) in enumerate(b.items()):
     delta = value - a[label][0]
     digits = 1 if unit in ("GJ/yr", "kWp", "kWh/m²/yr") else 0
     unchanged = round(delta, digits) == 0
-    cols[i % 3].metric(f"{label}, {unit}", f"{value:,.{digits}f}",
+    shown = fmt_signed(value, digits=digits) if label.startswith("Net balance") else f"{value:,.{digits}f}"
+    cols[i % 3].metric(f"{label}, {unit}", shown,
                        None if unchanged else f"{delta:+,.{digits}f}",
                        delta_color="normal" if higher_better else "inverse")

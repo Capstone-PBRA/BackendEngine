@@ -14,13 +14,14 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from engine.balance import MODEL_UNCERTAINTY  # noqa: E402
 from engine.climate import load_weather  # noqa: E402
 from engine.inputs import HouseInput  # noqa: E402
 from engine.model import Results, run  # noqa: E402
 from engine.resolver import resolve  # noqa: E402
 
 FIXTURE = ROOT / "tests" / "fixtures" / "test_house.yaml"
-TOLERANCE = 0.20   # top of the proposal's 15-20 % band
+TOLERANCE = MODEL_UNCERTAINTY   # top of the proposal's 15-20 % band
 
 # Sheet p.1: 55 GJ = 15,212 kWh electricity, of which cooling is 4 % (out of scope)
 SHEET_ELECTRICITY = 15212

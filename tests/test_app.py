@@ -7,7 +7,7 @@ from streamlit.testing.v1 import AppTest
 
 APP = Path(__file__).resolve().parents[1] / "app"
 sys.path.insert(0, str(APP))
-from common import run_house  # noqa: E402
+from common import fmt_signed, run_house  # noqa: E402
 from common import test_house as fixture_house  # noqa: E402  (renamed so pytest doesn't collect it)
 
 PAGES = APP / "pages"
@@ -31,6 +31,17 @@ def runs():
     changed = copy.deepcopy(house)
     changed["envelope"]["ach50"] = 3.0
     return run_house(house), run_house(changed)
+
+
+@pytest.mark.parametrize("value, unit, digits, expected", [
+    (19013.2, "kWh", 0, "+19,013 kWh"),
+    (-2100.4, "kWh", 0, "−2,100 kWh"),
+    (-7.6, "GJ", 1, "−7.6 GJ"),
+    (0, "kWh", 0, "0 kWh"),
+    (-0.4, "kWh", 0, "0 kWh"),     # rounds to zero: no sign
+])
+def test_fmt_signed(value, unit, digits, expected):
+    assert fmt_signed(value, unit, digits) == expected
 
 
 def test_home_renders():
@@ -100,6 +111,9 @@ def test_results(runs):
     assert not at.exception
     assert len(at.metric) >= 10
     assert at.warning   # slab RSI is still the placeholder
+    status = runs[0].results.balance.all_energy.status
+    assert any(status in m.value for m in at.markdown)
+    assert at.metric[0].value == fmt_signed(runs[0].results.balance.all_energy.net, "kWh")
 
 
 def test_assumptions(runs):

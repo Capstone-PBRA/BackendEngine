@@ -3,12 +3,28 @@
 Net = production - consumption, so a positive value is a surplus.
 """
 from dataclasses import dataclass
+from typing import Literal
 
 from engine.baseload import Baseload
 from engine.dhw import Dhw
 from engine.heating import Heating
 from engine.production import Production
 from engine.resolver import ResolvedInputs
+
+
+# The engine's validation pass band against EnerGuide (scripts/validate.py): a
+# shortfall smaller than this share of consumption can't be told apart from zero.
+MODEL_UNCERTAINTY = 0.20
+
+NetZeroStatus = Literal["Net zero", "Within model uncertainty", "Not net zero"]
+
+
+def net_zero_status(net: float, consumption: float) -> NetZeroStatus:
+    if net >= 0:
+        return "Net zero"
+    if consumption > 0 and -net <= MODEL_UNCERTAINTY * consumption:
+        return "Within model uncertainty"
+    return "Not net zero"
 
 
 @dataclass(frozen=True)
@@ -28,6 +44,10 @@ class AllEnergyView:
     consumption: float
     net: float
 
+    @property
+    def status(self) -> NetZeroStatus:
+        return net_zero_status(self.net, self.consumption)
+
 
 @dataclass(frozen=True)
 class ElectricityView:
@@ -40,6 +60,11 @@ class ElectricityView:
     net: float
     gas: float
     solar_thermal_offset: float   # kWh/yr of DHW fuel avoided
+
+    @property
+    def status(self) -> NetZeroStatus:
+        """Electricity only; any gas left (self.gas) is not offset in this view."""
+        return net_zero_status(self.net, self.electricity)
 
 
 @dataclass(frozen=True)

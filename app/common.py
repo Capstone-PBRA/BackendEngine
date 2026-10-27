@@ -70,6 +70,13 @@ def fmt(value: float, unit: str = "", digits: int = 0) -> str:
     return f"{value:,.{digits}f} {unit}".strip()
 
 
+def fmt_signed(value: float, unit: str = "", digits: int = 0) -> str:
+    """Balance with an explicit sign: + for a surplus, − for a shortfall."""
+    text = f"{abs(value):,.{digits}f}"
+    sign = "" if text.strip("0.,") == "" else ("+" if value > 0 else "−")
+    return f"{sign}{text} {unit}".strip()
+
+
 # Headline results, shared by Results and Compare: label -> (value, unit, higher_is_better)
 def key_metrics(res: Results) -> dict[str, tuple[float, str, bool]]:
     b, p, h = res.balance, res.production, res.heating
