@@ -32,6 +32,11 @@ STAMP = "Year Month Day Hour (YYYYMMDDHH)"
 
 
 def clean(raw_path: Path) -> pd.DataFrame:
+    """Raw CWEC CSV -> one row per hour with clean names, SI units and real timestamps.
+
+    Stops with an error rather than writing a file with gaps: wrong row count,
+    the 9999 "missing" code, or blanks in any kept column.
+    """
     # 2 station-metadata rows precede the column header; data rows end in a
     # trailing comma, so index_col=False stops pandas using column 1 as index.
     raw = pd.read_csv(raw_path, skiprows=2, index_col=False)
@@ -44,6 +49,9 @@ def clean(raw_path: Path) -> pd.DataFrame:
     if bad.any().any():
         raise ValueError(f"missing values in: {bad.sum()[bad.sum() > 0].to_dict()}")
 
+    # Stamps look like 2003010113 (YYYYMMDDHH). A typical year stitches together
+    # months from different real years, so the year is replaced by one nominal,
+    # non-leap year and the source year is kept in its own column.
     stamp = raw[STAMP].astype(str)
     # CWEC hours are 01-24, hour-ending: hour 24 is 00:00 the next day
     index = pd.to_datetime(str(NOMINAL_YEAR) + stamp.str[4:8], format="%Y%m%d")

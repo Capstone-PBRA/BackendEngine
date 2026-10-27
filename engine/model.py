@@ -21,6 +21,11 @@ class Results:
 
 
 def run(r: ResolvedInputs, weather: pd.DataFrame) -> Results:
+    """Calculate everything for one house. Each step only needs the ones before it:
+
+    climate -> shape -> heat loss -> solar gains -> heating -> hot water and
+    appliances -> production -> balance.
+    """
     hdd = climate.hdd(weather, 18.0)
     geo = geometry.compute(r)
     env = envelope.compute(r, geo, hdd)
@@ -36,6 +41,7 @@ def run(r: ResolvedInputs, weather: pd.DataFrame) -> Results:
     water = dhw.compute(r)
     base = baseload.compute(r)
 
+    # yearly sunshine on the roof plane, Wh/m2 summed -> kWh/m2
     roof_poa = float(climate.poa_irradiance(weather, solpos, geo.roof_tilt, geo.roof_azimuth, albedo).sum()) / 1000
     prod = production.compute(r, geo, roof_poa, water, heat)
 

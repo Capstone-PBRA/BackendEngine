@@ -53,10 +53,19 @@ def download(url: str = URL_2021, out: Path = OUT) -> pd.DataFrame:
 
 
 def implied_divisor(df: pd.DataFrame, hdd18: float, air_heat_capacity: float) -> pd.Series:
+    """For each house: which ACH50 divisor would make our formula match HOT2000?
+
+    HOT2000 reports each house's air-leakage heat loss. Running our own formula
+    backwards (loss = 0.33 x ACH x volume x HDD x 24 / 1000, solved for ACH) gives
+    the everyday air change rate that loss implies; the measured ACH50 divided by
+    that rate is the divisor. The median over all houses becomes the default.
+    """
     num = lambda c: pd.to_numeric(df[c], errors="coerce")  # noqa: E731
     volume = num("FLOORAREA") * HEIGHT_FOR_VOLUME
     loss_kwh = num("EGHHLAIR") * MJ_TO_KWH
     natural_ach = loss_kwh / (air_heat_capacity * volume * hdd18 * 24 / 1000)
+    # Houses with a zero or missing loss would divide by zero; drop those and
+    # obviously broken records (a divisor of 200+ is not physical).
     div = (num("AIR50P") / natural_ach).replace([np.inf, -np.inf], np.nan)
     return div[(div > 0) & (div < 200)]
 

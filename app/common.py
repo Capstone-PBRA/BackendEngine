@@ -50,6 +50,11 @@ def run_house(data: dict) -> Run:
 
 
 def save_run(r: Run) -> None:
+    """Keep the new run as "current" and the one before it as "previous" (for Compare).
+
+    session_state lives as long as the browser tab, so results survive moving
+    between pages.
+    """
     st.session_state["previous"] = st.session_state.get("current")
     st.session_state["current"] = r
 
@@ -62,6 +67,7 @@ def default_entry(section: str, name: str) -> dict:
 
 
 def review_status(key: str) -> str:
+    """The defaults.yaml review tag ("TODO" / "ok") for a resolved key like "envelope.u_window"."""
     section, name = key.split(".", 1)
     return default_entry(section, name).get("review", "")
 
@@ -112,6 +118,7 @@ def fmt(value: float, unit: str = "", digits: int = 0) -> str:
 def fmt_signed(value: float, unit: str = "", digits: int = 0) -> str:
     """Balance with an explicit sign: + for a surplus, − for a shortfall."""
     text = f"{abs(value):,.{digits}f}"
+    # Decide the sign from the rounded text, so -0.4 shows as "0", not "−0".
     sign = "" if text.strip("0.,") == "" else ("+" if value > 0 else "−")
     return f"{sign}{text} {unit}".strip()
 

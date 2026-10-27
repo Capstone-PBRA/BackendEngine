@@ -68,6 +68,12 @@ def load_fixture(slab_rsi: float | None = None) -> HouseInput:
 
 
 def compare(results: Results) -> list[Check]:
+    """Line the engine's results up against the sheet's published figures.
+
+    The sheet reports heat loss as percentages, so the engine's components are
+    grouped the same way (e.g. foundation walls + slab = "foundation") and turned
+    into shares of the total before comparing.
+    """
     loss = results.envelope.annual_loss
     total = results.envelope.total_loss
     eta = results.heating.utilization

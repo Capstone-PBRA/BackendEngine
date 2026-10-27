@@ -122,10 +122,14 @@ REQUIRED = [
 
 
 def key(section: str, name: str) -> str:
+    """Widget key for a field, e.g. "envelope.u_window". Same naming as the engine."""
     return f"{section}.{name}"
 
 
 def all_keys() -> list[str]:
+    """Every widget key on the form. Some fields need more than one widget:
+    a window split has four boxes (N, E, S, W) and insulation has a value + RSI/R switch.
+    """
     keys = [key(s, n) for s, n, *_ in REQUIRED]
     for section, (_, fields) in SECTIONS.items():
         for f in fields:
@@ -140,6 +144,7 @@ def all_keys() -> list[str]:
 
 
 def hint(section: str, f: Field) -> str:
+    """Help text describing a field's default, e.g. "Default: 1.6 W/m2K (standard)"."""
     if f.kind == "measured":
         return "Default: worked out from floor area and floors"
     if f.kind == "optional":
@@ -148,6 +153,7 @@ def hint(section: str, f: Field) -> str:
     if not entry:
         return ""
     value, unit = entry["value"], entry.get("unit", "-")
+    # a default can be a table (water-heater UEF by type): show every row
     if isinstance(value, dict):
         value = ", ".join(f"{OPTION_LABELS.get(k, k)} {v}" for k, v in value.items())
     else:
@@ -171,20 +177,27 @@ def placeholder(section: str, f: Field) -> str:
 
 
 def clear_form() -> None:
+    """Blank every field (button callback: runs before the widgets are drawn)."""
     for k in all_keys():
         st.session_state[k] = "RSI" if k.endswith(".unit") else None
 
 
 def load_test_house() -> None:
+    """Fill the form from tests/fixtures/test_house.yaml.
+
+    Widgets show whatever is stored under their key in session state, so writing
+    the fixture's values there (before the widgets are drawn) fills the form.
+    """
     clear_form()
     for section, values in test_house().items():
         for name, value in values.items():
             k = key(section, name)
+            # insulation is stored as {"rsi": 5.17} or {"r": 20}: value box + unit switch
             if isinstance(value, dict) and name.startswith("rsi_"):
                 unit = "RSI" if "rsi" in value else "R"
                 st.session_state[k] = value[unit.lower()]
                 st.session_state[f"{k}.unit"] = unit
-            elif isinstance(value, dict):
+            elif isinstance(value, dict):   # window split: one box per facade
                 for c in FACADES:
                     st.session_state[f"{k}.{c}"] = value.get(c)
             else:
@@ -192,8 +205,11 @@ def load_test_house() -> None:
 
 
 def widget(section: str, f: Field) -> None:
+    """Draw the right input for a field's kind. Every widget starts empty (None),
+    and empty means "use the default", so nothing is sent to the engine for it."""
     k, help_text = key(section, f.name), " ".join(filter(None, [hint(section, f), f.help]))
     if f.kind == "select" or f.kind == "bool":
+        # None is the first option and stands for "keep the default"
         options = (None, True, False) if f.kind == "bool" else (None, *f.options)
         default = hint(section, f).removeprefix("Default: ")
         # an empty selectbox shows its placeholder, not format_func(None)
@@ -215,7 +231,12 @@ def widget(section: str, f: Field) -> None:
 
 
 def collect() -> dict:
-    """Form values -> HouseInput data, leaving out every field left blank."""
+    """Form values -> HouseInput data, leaving out every field left blank.
+
+    The result has the same nested shape as tests/fixtures/test_house.yaml, e.g.
+    {"location": {...}, "building": {...}, "envelope": {"u_window": 1.2}}; the
+    engine's resolver then fills every left-out field from the defaults.
+    """
     get = st.session_state.get
     data = {"location": {}, "building": {"building_type": "single_detached"}}
     for section, name, *_ in REQUIRED:
@@ -226,6 +247,8 @@ def collect() -> dict:
         for f in fields:
             k = key(section, f.name)
             if f.kind == "split":
+                # if any facade is filled in, send all four (blank = 0); the input
+                # model then checks they add up to 1
                 split = {c: get(f"{k}.{c}") for c in FACADES}
                 if any(v is not None for v in split.values()):
                     out[f.name] = {c: v or 0.0 for c, v in split.items()}
@@ -239,6 +262,7 @@ def collect() -> dict:
 
 
 def show_validation_errors(err: ValidationError) -> None:
+    """Turn pydantic's error list into one readable message, naming each field."""
     lines = []
     for e in err.errors():
         where = ".".join(str(p) for p in e["loc"]) or "input"

@@ -31,9 +31,15 @@ class Heating:
 
 
 def compute(r: ResolvedInputs, loss: float, solar_gain: float) -> Heating:
+    """Heat the house needs over the year, and the fuel each heating system would use."""
     eta = r["operating.solar_utilization_factor"]
-    # eta is applied here only; solar_gain arrives raw (step 14).
+    # Not all sunshine through the windows cuts heating: some arrives when the
+    # house is already warm. eta is the useful share. It is applied here only;
+    # solar_gain arrives raw (step 14).
     demand = max(0.0, loss - eta * solar_gain)
+    # Fuel = heat needed / efficiency. A 95 % furnace burns a bit more gas than the
+    # heat it delivers; a heat pump with COP 2.3 uses 1 kWh of electricity per 2.3 kWh
+    # of heat. All three are worked out so the Results page can compare them.
     options = {}
     for system, fuel in SYSTEM_FUEL.items():
         eff = r[SYSTEM_EFFICIENCY_KEY[system]]
