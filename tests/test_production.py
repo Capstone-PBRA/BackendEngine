@@ -41,6 +41,25 @@ def test_solar_thermal_off_gives_pv_the_whole_roof():
     assert p.pv.area == pytest.approx(p.usable_roof_area)
 
 
+def test_pv_size_caps_the_array():
+    _, _, p = build(roof={"pv_size_kwp": 5})
+    assert p.pv.kwp == pytest.approx(5)
+    assert p.pv.area == pytest.approx(5 / 0.2)
+    assert p.pv.yield_kwh == pytest.approx(25 * POA * 0.2 * 0.86)
+    assert not p.pv.limited_by_roof
+
+
+def test_pv_size_larger_than_roof_is_limited():
+    _, _, p = build(roof={"pv_size_kwp": 1000})
+    assert p.pv.area == pytest.approx(p.usable_roof_area - p.solar_thermal.collector_area)
+    assert p.pv.requested_kwp == 1000 and p.pv.limited_by_roof
+
+
+def test_blank_pv_size_fills_the_roof():
+    _, _, p = build()
+    assert p.pv.requested_kwp is None and not p.pv.limited_by_roof
+
+
 def test_ground_source_only_for_gshp():
     _, _, p = build(systems={"heating_system": "gshp"})
     assert p.ground_source == pytest.approx(20_000 - 20_000 / 3.2)

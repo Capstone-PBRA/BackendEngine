@@ -20,7 +20,7 @@ def house(**overrides) -> HouseInput:
     data = {
         "location": CALGARY,
         "building": REQUIRED_BUILDING,
-        # the default is still null, so tests supply it
+        # fixed value so tests don't depend on the placeholder default
         "envelope": {"rsi_slab_below_grade_unheated": {"rsi": 1.0}},
     }
     data.update(overrides)
@@ -105,10 +105,18 @@ def test_dhw_uef_follows_heater_type():
 
 
 def test_null_default_raises_with_every_missing_field():
+    defaults = load_defaults()
+    defaults["envelope"]["u_door"]["value"] = None
+    defaults["operating"]["dhw_draw"]["value"] = None
     h = HouseInput.model_validate({"location": CALGARY, "building": REQUIRED_BUILDING})
     with pytest.raises(ResolveError) as err:
-        resolve(h)
-    assert err.value.missing == ["envelope.rsi_slab_below_grade_unheated"]
+        resolve(h, defaults)
+    assert err.value.missing == ["envelope.u_door", "operating.dhw_draw"]
+
+
+def test_every_default_is_set():
+    h = HouseInput.model_validate({"location": CALGARY, "building": REQUIRED_BUILDING})
+    resolve(h)
 
 
 def test_nearby_location_accepted():

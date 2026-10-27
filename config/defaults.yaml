@@ -116,11 +116,12 @@ envelope:
     flag: standard
     review: TODO
   rsi_slab_below_grade_unheated:
-    value: null
-    unit: m2K/W
     # RSI 0 would make U = 1/RSI infinite; needs an effective value incl. soil.
-    source: pending - take from Post-Retrofit Homeowner Information Sheet (Phase 5)
-    flag: standard
+    # The test-house sheet lists the slabs as N/A (uninsulated), so it gives no value.
+    value: 4.0
+    unit: m2K/W
+    source: PLACEHOLDER pending GBTAC (effective RSI incl. soil); not from any source
+    flag: default
     review: TODO
   u_window:
     value: 1.60

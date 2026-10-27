@@ -89,7 +89,9 @@ def main() -> None:
     parser.add_argument("--slab-rsi", type=float, help="preview with this slab RSI")
     args = parser.parse_args()
 
-    results = run(resolve(load_fixture(args.slab_rsi)), load_weather())
+    resolved = resolve(load_fixture(args.slab_rsi))
+    slab = resolved.get("envelope.rsi_slab_below_grade_unheated")
+    results = run(resolved, load_weather())
     print(f"{'check':36} {'engine':>10} {'sheet':>10} {'diff':>8}  result")
     for c in compare(results):
         fmt = "{:10.3f}" if c.sheet < 1 else "{:10.0f}"
@@ -97,6 +99,8 @@ def main() -> None:
         print(f"{c.name:36} {fmt.format(c.engine)} {fmt.format(c.sheet)} {c.diff:+8.1%}  {verdict}")
     if args.slab_rsi is not None:
         print(f"\nPREVIEW: slab RSI {args.slab_rsi} is a placeholder, not from the sheet")
+    elif slab.source.startswith("PLACEHOLDER"):
+        print(f"\nPREVIEW: slab RSI {slab.value} is the placeholder default, not from the sheet")
 
 
 if __name__ == "__main__":

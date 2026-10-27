@@ -119,6 +119,8 @@ class Roof(_Section):
     roof_type: Literal["pitched_attic", "cathedral", "flat"] | None = None
     roof_pitch: float | None = Field(None, ge=0, lt=90)
     ground_albedo: float | None = Field(None, ge=0, le=1)
+    # Existing or planned array; no default: blank fills the usable roof
+    pv_size_kwp: float | None = Field(None, gt=0, json_schema_extra={"unit": "kWp", "override": True})
     pv_usable_roof_fraction: float | None = Field(None, ge=0, le=1)
     pv_module_efficiency: float | None = Field(None, gt=0, le=1)
     pv_system_derate: float | None = Field(None, gt=0, le=1)

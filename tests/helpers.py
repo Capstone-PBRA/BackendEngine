@@ -8,7 +8,7 @@ REQUIRED_BUILDING = {
     "floors": 2,
     "orientation_deg": 180,
 }
-# defaults.yaml still has no slab RSI; RSI 1.0 here is a test placeholder only
+# fixed slab RSI so hand calculations don't depend on the placeholder default
 SLAB = {"rsi_slab_below_grade_unheated": {"rsi": 1.0}}
 
 

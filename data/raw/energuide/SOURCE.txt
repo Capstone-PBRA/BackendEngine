@@ -1,0 +1,13 @@
+calgary_sd_2021.csv
+
+Subset of the EnerGuide Rating System Open Data, 2021 file, Natural Resources Canada:
+https://open.canada.ca/data/en/dataset/0a7619fd-2ffe-44b5-9027-3dfcec0866fd
+
+Rows kept: WEATHERLOC starts with "CALGARY" and TYPEOFHOUSE = "Single Detached"
+(3,477 of 175,814 evaluations). All columns kept unchanged.
+Retrieved 2026-10-27 by streaming the file through the same filter that
+scripts/energuide_calgary.py applies (rerun with --refresh to regenerate).
+Field definitions: the NRCan Open Data Dictionary (XLSX) on the same dataset page.
+
+Contains information licensed under the Open Government Licence - Canada
+(https://open.canada.ca/en/open-government-licence-canada).
