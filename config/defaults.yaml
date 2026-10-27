@@ -2,7 +2,30 @@
 # Each entry: value, unit, source, flag (standard | default), review.
 #   flag: standard = from a published standard (NBC, EnerGuide); default = project choice.
 #   review: TODO = drafted, not yet confirmed by the team; ok = confirmed.
-# value: null means a Phase 0 decision that has not been made yet.
+# value: null means a decision that has not been made yet; the resolver
+# raises unless the user supplies it.
+#
+# Section and key names match the input models in engine/inputs.py
+# (archetypes.<building_type> is the default table for the "building" model).
+
+# --- Location --------------------------------------------------------------
+# Latitude/longitude are user inputs; the nearest station supplies the weather.
+location:
+  max_station_distance_km:
+    value: 50
+    unit: km
+    source: Phase 3 - Calgary plus Airdrie, Cochrane, Chestermere, Okotoks
+    flag: default
+    review: TODO
+  stations:
+    - name: CALGARY INTL A
+      station_id: "3031092"
+      latitude: 51.11
+      longitude: -114.02
+      elevation: 1084.1
+      utc_offset: -7
+      weather_file: data/clean/weather.parquet
+      source: CWEC file header (CAN_AB_CALGARY-INTL-A_3031092_CWEC.csv)
 
 # --- Archetypes ------------------------------------------------------------
 # One block per building type. Scope is single-detached homes only;
@@ -58,36 +81,6 @@ archetypes:
       source: 2 doors x 1.95 m2
       flag: default
       review: TODO
-    roof_type:
-      value: pitched_attic
-      unit: "-"
-      source: typical; uses envelope.rsi_attic_ceiling
-      flag: default
-      review: TODO
-    roof_pitch:
-      value: 26.6
-      unit: deg
-      source: 6/12 pitch; also the default PV tilt
-      flag: default
-      review: TODO
-    ventilation_rate:
-      value: 22
-      unit: L/s
-      source: NBC Table 9.32.3.3 principal rate, 3 bedrooms - verify
-      flag: standard
-      review: TODO
-    hrv_fan_power:
-      value: 60
-      unit: W
-      source: typical continuous HRV
-      flag: default
-      review: TODO
-    hrv_run_hours:
-      value: 8760
-      unit: h/yr
-      source: continuous operation
-      flag: default
-      review: TODO
 
 # --- Envelope: NBC 9.36 prescriptive, Climate Zone 7A ---------------------
 # Effective RSI. Values differ with/without HRV; "no HRV" values used here.
@@ -125,7 +118,8 @@ envelope:
   rsi_slab_below_grade_unheated:
     value: null
     unit: m2K/W
-    source: NBC 9.36.2.8 - look up Zone 7A value
+    # RSI 0 would make U = 1/RSI infinite; needs an effective value incl. soil.
+    source: pending - take from Post-Retrofit Homeowner Information Sheet (Phase 5)
     flag: standard
     review: TODO
   u_window:
@@ -158,6 +152,121 @@ envelope:
     source: Build Plan Phase 0 (ACH50 / 20 rule of thumb)
     flag: default
     review: TODO
+  ventilation_rate:
+    value: 22
+    unit: L/s
+    source: NBC Table 9.32.3.3 principal rate, 3 bedrooms - verify
+    flag: standard
+    review: TODO
+  hrv_recovery_efficiency:
+    value: 0.60
+    unit: "-"
+    source: NBC 9.36.3.9 minimum sensible recovery efficiency - verify
+    flag: standard
+    review: TODO
+
+# --- Systems ---------------------------------------------------------------
+systems:
+  heating_system:
+    value: gas_furnace
+    unit: "-"
+    source: Phase 3 - most common existing Calgary setup
+    flag: default
+    review: TODO
+  dhw_heater:
+    value: gas_tank
+    unit: "-"
+    source: Phase 3 - most common existing Calgary setup
+    flag: default
+    review: TODO
+  furnace_afue:
+    value: 0.95
+    unit: "-"
+    source: NBC 9.36.3.10 / federal minimum for gas furnaces - verify
+    flag: standard
+    review: TODO
+  ashp_cop:
+    value: 2.3
+    unit: "-"
+    source: Phase 0 DP2 - field seasonal COP, Calgary (typical 2.0-2.5; rated ~3-4)
+    flag: default
+    review: TODO
+  gshp_cop:
+    value: 3.2
+    unit: "-"
+    source: Phase 0 - seasonal COP (typical 3.0-3.5; rated ~3.6+)
+    flag: default
+    review: TODO
+  dhw_uef:
+    # Keyed by dhw_heater; the resolver picks the entry for the chosen heater.
+    value: {gas_tank: 0.64, electric_tank: 0.92, condensing_tankless: 0.93, heat_pump: 3.0}
+    unit: "-"
+    source: Phase 0 - typical UEF by water heater type
+    flag: default
+    review: TODO
+  hrv_fan_power:
+    value: 60
+    unit: W
+    source: typical continuous HRV
+    flag: default
+    review: TODO
+  hrv_run_hours:
+    value: 8760
+    unit: h/yr
+    source: continuous operation
+    flag: default
+    review: TODO
+
+# --- Roof and production ---------------------------------------------------
+roof:
+  roof_type:
+    value: pitched_attic
+    unit: "-"
+    source: typical; uses envelope.rsi_attic_ceiling
+    flag: default
+    review: TODO
+  roof_pitch:
+    value: 26.6
+    unit: deg
+    source: 6/12 pitch; also the default PV tilt
+    flag: default
+    review: TODO
+  pv_usable_roof_fraction:
+    value: 0.75
+    unit: "-"
+    source: Build Plan step 20
+    flag: default
+    review: TODO
+  pv_module_efficiency:
+    value: 0.20
+    unit: "-"
+    source: typical monocrystalline module
+    flag: default
+    review: TODO
+  pv_system_derate:
+    value: 0.86
+    unit: "-"
+    source: NREL PVWatts default 14% system losses
+    flag: default
+    review: TODO
+  pv_shading_factor:
+    value: 1.0
+    unit: "-"
+    source: no shading assumed
+    flag: default
+    review: TODO
+  solar_thermal_sizing_rule:
+    value: match_dhw_demand
+    unit: "-"
+    source: Phase 0 DP1 (size to hot-water demand, rest of roof to PV)
+    flag: default
+    review: TODO
+  solar_thermal_collector_efficiency:
+    value: 0.40
+    unit: "-"
+    source: Phase 0 - typical annual collector efficiency (range 0.35-0.50)
+    flag: default
+    review: TODO
 
 # --- EnerGuide standard operating conditions -------------------------------
 operating:
@@ -174,10 +283,10 @@ operating:
     flag: standard
     review: TODO
   dhw_draw:
-    value: null
+    value: 178
     range: [158, 197]
     unit: L/day
-    source: EnerGuide Rating System; Phase 0 to pick a single value
+    source: EnerGuide Rating System range 158-197; Phase 0 picked the midpoint
     flag: standard
     review: TODO
   baseload_electricity:
@@ -187,97 +296,23 @@ operating:
     flag: standard
     review: TODO
   water_inlet_temp:
-    value: null
+    value: 9
     unit: degC
-    source: Phase 0 decision (Calgary mains temperature)
+    source: Phase 0 - Calgary mains annual average (typical 7-10)
     flag: default
     review: TODO
   water_delivery_temp:
-    value: null
+    value: 55
     unit: degC
-    source: Phase 0 decision
+    source: Phase 0 - typical tank setpoint (range 49-60)
     flag: default
     review: TODO
   solar_utilization_factor:
-    value: null
+    value: 0.6
     unit: "-"
     # Applied once only: solar gain (step 14) is raw, eta applied in
     # Q_heating = loss - eta x solar (step 15).
-    source: Phase 0 decision (eta)
-    flag: default
-    review: TODO
-
-# --- Equipment -------------------------------------------------------------
-equipment:
-  furnace_afue:
-    value: 0.95
-    unit: "-"
-    source: NBC 9.36.3.10 / federal minimum for gas furnaces - verify
-    flag: standard
-    review: TODO
-  ashp_cop:
-    value: null
-    unit: "-"
-    source: Phase 0 DP2 (rated vs field COP)
-    flag: default
-    review: TODO
-  gshp_cop:
-    value: null
-    unit: "-"
-    source: Phase 0 decision
-    flag: default
-    review: TODO
-  dhw_uef:
-    value: null
-    unit: "-"
-    source: Phase 0 decision (depends on water heater type)
-    flag: default
-    review: TODO
-  hrv_recovery_efficiency:
-    value: 0.60
-    unit: "-"
-    source: NBC 9.36.3.9 minimum sensible recovery efficiency - verify
-    flag: standard
-    review: TODO
-
-# --- Production ------------------------------------------------------------
-pv:
-  usable_roof_fraction:
-    value: 0.75
-    unit: "-"
-    source: Build Plan step 20
-    flag: default
-    review: TODO
-  module_efficiency:
-    value: 0.20
-    unit: "-"
-    source: typical monocrystalline module
-    flag: default
-    review: TODO
-  system_derate:
-    value: 0.86
-    unit: "-"
-    source: NREL PVWatts default 14% system losses
-    flag: default
-    review: TODO
-  shading_factor:
-    value: 1.0
-    unit: "-"
-    source: no shading assumed
-    flag: default
-    review: TODO
-
-solar_thermal:
-  sizing_rule:
-    value: match_dhw_demand
-    unit: "-"
-    source: Phase 0 DP1 (size to hot-water demand, rest of roof to PV)
-    flag: default
-    review: TODO
-  collector_efficiency:
-    value: null
-    unit: "-"
-    source: Phase 0 decision
+    source: Phase 0 - starting value (range 0.5-0.9), calibrate against test house in Phase 5
     flag: default
     review: TODO
 
