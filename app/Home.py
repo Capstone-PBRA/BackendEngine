@@ -1,31 +1,20 @@
+"""Entry point: `streamlit run app/Home.py`. Registers the pages and the shared style."""
 import streamlit as st
 
-st.set_page_config(page_title="PBRA", layout="wide")
+from common import apply_style
 
-st.title("PBRA: net-zero energy estimate")
-st.write(
-    "Estimates a house's annual energy use, on-site production and net-zero balance "
-    "from a few inputs. Anything you leave blank uses a documented default."
-)
+st.set_page_config(page_title="PBRA", page_icon=":material/energy_savings_leaf:", layout="wide")
+apply_style()
 
-st.subheader("How to use it")
-st.markdown(
-    """
-1. **Inputs**: enter the five required fields (or load the test house), open any
-   section to override a default, then press **Run**.
-2. **Results**: net-zero balance, consumption by fuel, production, the heat-loss
-   breakdown and a heating-system comparison.
-3. **Assumptions**: every value the engine used, where it came from, and the
-   tool's stated limits.
-4. **Compare**: change an input, run again, and see what moved.
-"""
-)
-
-st.subheader("Scope")
-st.markdown(
-    """
-- **Calgary only**: locations must be within 50 km of the Calgary International Airport weather station.
-- **Single-detached houses** with a full basement.
-- **Annual method**: heating degree-days (HDD18) and CWEC typical-year weather; no cooling, no monthly results.
-"""
-)
+pages = {
+    "": [st.Page("views/home.py", title="Overview", icon=":material/home:", default=True)],
+    "Estimate": [
+        st.Page("views/1_Inputs.py", title="Inputs", icon=":material/tune:"),
+        st.Page("views/2_Results.py", title="Results", icon=":material/insights:"),
+    ],
+    "Details": [
+        st.Page("views/3_Assumptions.py", title="Assumptions", icon=":material/fact_check:"),
+        st.Page("views/4_Compare.py", title="Compare", icon=":material/compare_arrows:"),
+    ],
+}
+st.navigation(pages).run()

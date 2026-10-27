@@ -5,16 +5,20 @@ from pathlib import Path
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from common import review_status  # noqa: E402
+from common import eyebrow, review_status  # noqa: E402
 
 st.set_page_config(page_title="Assumptions - PBRA", layout="wide")
+eyebrow("Details")
 st.title("Assumptions")
+st.html('<p class="lead">Every number behind the result, where it came from, and what the tool '
+        "can and can't tell you.</p>")
 
 run = st.session_state.get("current")
 if run is None:
-    st.info("Run a house on the **Inputs** page first; this page lists every value it used.")
+    st.info("Run a house on the **Inputs** page first; this page lists every value it used.",
+            icon=":material/arrow_back:")
 else:
-    st.subheader("Every value used in this run")
+    st.subheader(":material/fact_check: Every value used in this run")
     st.caption("**user** = you entered it · **standard** = from a published standard or dataset · "
                "**default** = a project choice. Highlighted rows are placeholders or not yet reviewed.")
     table = run.resolved.table()
@@ -28,7 +32,7 @@ else:
     shown = table[table["flag"].isin(flags)][["key", "value", "unit", "flag", "status", "source"]]
 
     def highlight(row):
-        colour = {"placeholder": "rgba(227, 73, 72, 0.18)", "to review": "rgba(237, 161, 0, 0.14)"}.get(row["status"], "")
+        colour = {"placeholder": "rgba(227, 73, 72, 0.12)", "to review": "rgba(237, 161, 0, 0.10)"}.get(row["status"], "")
         return [f"background-color: {colour}" if colour else ""] * len(row)
 
     st.dataframe(shown.style.apply(highlight, axis=1), hide_index=True, use_container_width=True, height=480)
@@ -37,8 +41,8 @@ else:
                f"{counts.get('default', 0)} default · {(table.status == 'placeholder').sum()} placeholder, "
                f"{(table.status == 'to review').sum()} not yet reviewed")
 
-st.subheader("Stated limits")
-st.markdown(
+st.subheader(":material/report: Stated limits")
+st.container(border=True).markdown(
     """
 - **Annual method only.** Heat loss uses heating degree-days at 18 °C from the CWEC typical year;
   there are no monthly results and no space cooling.

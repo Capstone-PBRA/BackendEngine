@@ -10,7 +10,7 @@ sys.path.insert(0, str(APP))
 from common import fmt_signed, run_house  # noqa: E402
 from common import test_house as fixture_house  # noqa: E402  (renamed so pytest doesn't collect it)
 
-PAGES = APP / "pages"
+PAGES = APP / "views"
 TIMEOUT = 60
 
 
@@ -48,28 +48,35 @@ def test_home_renders():
     assert not page("Home.py").exception
 
 
+def test_overview_try_test_house_fills_inputs():
+    at = page("Home.py")
+    button(at, "Try the test house").click().run()
+    assert not at.exception
+    assert at.number_input(key="building.floor_area_m2").value == 286.3
+
+
 def test_inputs_load_test_house_and_run():
     at = page("1_Inputs.py")
     button(at, "Load test house").click().run()
     assert at.number_input(key="building.floor_area_m2").value == 286.3
-    button(at, "Run").click().run()
+    button(at, "Run estimate").click().run()
     assert not at.exception and not at.error
     assert at.success and at.session_state["current"].results.heating.selected == "ashp"
 
 
 def test_inputs_survive_leaving_the_page():
     at = AppTest.from_file(str(APP / "Home.py"), default_timeout=TIMEOUT).run()
-    at.switch_page("pages/1_Inputs.py").run()
+    at.switch_page("views/1_Inputs.py").run()
     button(at, "Load test house").click().run()
-    at.switch_page("pages/2_Results.py").run()
-    at.switch_page("pages/1_Inputs.py").run()
+    at.switch_page("views/2_Results.py").run()
+    at.switch_page("views/1_Inputs.py").run()
     assert at.number_input(key="building.floor_area_m2").value == 286.3
     assert at.number_input(key="envelope.ach50").value == 0.95
 
 
 def test_inputs_missing_required_fields_are_reported():
     at = page("1_Inputs.py")
-    button(at, "Run").click().run()
+    button(at, "Run estimate").click().run()
     assert "location.latitude" in at.error[0].value
 
 
@@ -78,7 +85,7 @@ def test_inputs_far_location_rejected():
     for k, v in {"location.latitude": 53.55, "location.longitude": -113.49, "building.floor_area_m2": 200.0,
                  "building.floors": 2, "building.orientation_deg": 180.0}.items():
         at.number_input(key=k).set_value(v)
-    button(at, "Run").click().run()
+    button(at, "Run estimate").click().run()
     assert "50 km" in at.error[0].value
 
 
@@ -87,7 +94,7 @@ def test_inputs_r_value_switch():
     button(at, "Load test house").click().run()
     at.number_input(key="envelope.rsi_above_grade_wall").set_value(20.0)
     at.radio(key="envelope.rsi_above_grade_wall.unit").set_value("R")
-    button(at, "Run").click().run()
+    button(at, "Run estimate").click().run()
     v = at.session_state["current"].resolved.get("envelope.rsi_above_grade_wall")
     assert v.value == pytest.approx(20 / 5.678)
 
@@ -96,7 +103,7 @@ def test_inputs_pv_size():
     at = page("1_Inputs.py")
     button(at, "Load test house").click().run()
     at.number_input(key="roof.pv_size_kwp").set_value(5.0)
-    button(at, "Run").click().run()
+    button(at, "Run estimate").click().run()
     assert at.session_state["current"].results.production.pv.kwp == pytest.approx(5)
 
 
@@ -113,7 +120,7 @@ def test_results(runs):
     assert at.warning   # slab RSI is still the placeholder
     status = runs[0].results.balance.all_energy.status
     assert any(status in m.value for m in at.markdown)
-    assert at.metric[0].value == fmt_signed(runs[0].results.balance.all_energy.net, "kWh")
+    assert at.metric[0].value == fmt_signed(runs[0].results.balance.all_energy.net)
 
 
 def test_assumptions(runs):

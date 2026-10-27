@@ -7,7 +7,7 @@ import streamlit as st
 from pydantic import ValidationError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from common import default_entry, fmt_signed, run_house, save_run, test_house  # noqa: E402
+from common import default_entry, eyebrow, fmt_signed, run_house, save_run, test_house  # noqa: E402
 
 from engine.resolver import LocationError, ResolveError  # noqa: E402
 
@@ -102,6 +102,14 @@ SECTIONS = {
         Field("solar_utilization_factor", "Solar utilization factor η (model assumption)"),
         Field("solar_gain_hours", "Solar gain hours (model assumption)", "select", ("all",)),
     ]),
+}
+
+SECTION_ICONS = {
+    "building": ":material/house:",
+    "envelope": ":material/layers:",
+    "systems": ":material/mode_fan:",
+    "roof": ":material/solar_power:",
+    "operating": ":material/thermostat:",
 }
 
 REQUIRED = [
@@ -246,32 +254,39 @@ saved = st.session_state.get(SAVED, {})
 for k in all_keys():
     if k not in st.session_state:
         st.session_state[k] = saved.get(k, "RSI" if k.endswith(".unit") else None)
+# "Try the test house" on the Overview page
+if st.session_state.pop("_load_test_house", False):
+    load_test_house()
 
-st.title("Inputs")
-st.write("Fill in the five required fields. Leave anything else blank to use its default.")
+eyebrow("Step 1")
+st.title("Describe the house")
+st.html('<p class="lead">Fill in the five required fields. Everything else is optional: '
+        "leave it blank and the documented default is used.</p>")
 
-c1, c2, _ = st.columns([2, 1, 2])
-c1.button("Load test house", on_click=load_test_house, use_container_width=True,
-          help="The post-retrofit EnerGuide test house used for validation")
-c2.button("Clear all", on_click=clear_form, use_container_width=True)
+with st.container(horizontal=True, gap="small"):
+    st.button("Load test house", on_click=load_test_house, icon=":material/science:", width="content",
+              help="The post-retrofit EnerGuide test house used for validation")
+    st.button("Clear all", on_click=clear_form, icon=":material/restart_alt:", width="content")
 
 with st.form("house"):
-    st.subheader("Required")
+    st.subheader(":material/push_pin: Required", anchor=False)
     cols = st.columns(3)
     for i, (section, name, label, fmt_, example) in enumerate(REQUIRED):
         kwargs = {"step": 1, "min_value": 1} if name == "floors" else {}
         cols[i % 3].number_input(label, key=key(section, name), format=fmt_, placeholder=example, **kwargs)
     cols[len(REQUIRED) % 3].selectbox("Building type", ["Single-detached"], disabled=True)
 
-    st.subheader("Optional")
+    st.subheader(":material/tune: Optional", anchor=False)
+    st.caption("Each blank box shows the default it will use; the ? next to a field gives its source.")
     for section, (title, fields) in SECTIONS.items():
-        with st.expander(title):
+        with st.expander(title, icon=SECTION_ICONS[section]):
             grid = st.columns(2)
             for i, f in enumerate(fields):
                 with grid[i % 2] if f.kind != "split" else st.container():
                     widget(section, f)
 
-    submitted = st.form_submit_button("Run", type="primary")
+    st.write("")
+    submitted = st.form_submit_button("Run estimate", type="primary", icon=":material/play_arrow:")
 
 st.session_state[SAVED] = {k: st.session_state.get(k) for k in all_keys()}
 
@@ -286,5 +301,6 @@ if submitted:
         r = st.session_state["current"].results
         st.success(
             f"Done. Net balance (all energy): {fmt_signed(r.balance.all_energy.net, 'kWh/yr')}. "
-            "Open **Results** in the sidebar for the full breakdown."
+            "Open **Results** in the sidebar for the full breakdown.",
+            icon=":material/check_circle:",
         )

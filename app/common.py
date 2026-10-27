@@ -66,6 +66,45 @@ def review_status(key: str) -> str:
     return default_entry(section, name).get("review", "")
 
 
+STYLE = """
+<style>
+/* page width and rhythm */
+.block-container { max-width: 1120px; padding-top: 2.5rem; padding-bottom: 4rem; }
+h1 { letter-spacing: -0.02em; }
+h2, h3 { letter-spacing: -0.01em; margin-top: 0.4rem; }
+
+/* cards: bordered containers get a white surface and a soft shadow */
+[data-testid="stVerticalBlockBorderWrapper"]:has(> div > [data-testid="stVerticalBlock"]) {
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.06);
+}
+
+/* metrics: quieter labels, firmer numbers */
+[data-testid="stMetricLabel"] p { color: #5b6270; font-weight: 500; }
+[data-testid="stMetricValue"] { font-weight: 600; letter-spacing: -0.01em; }
+
+/* figure rows on Results: four across, so slightly smaller numbers */
+[class*="st-key-figures"] [data-testid="stMetricValue"] { font-size: 1.85rem; }
+
+/* hero number: one per view (Results net balance) */
+.st-key-hero [data-testid="stMetricValue"] { font-size: 3.25rem; line-height: 1.1; }
+
+/* small uppercase label above a title */
+.eyebrow { color: #2a78d6; font-weight: 600; font-size: 0.8rem;
+           letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: -0.6rem; }
+.lead { color: #4a5160; font-size: 1.1rem; max-width: 46rem; }
+</style>
+"""
+
+
+def apply_style() -> None:
+    st.html(STYLE)
+
+
+def eyebrow(text: str) -> None:
+    st.html(f'<div class="eyebrow">{text}</div>')
+
+
 def fmt(value: float, unit: str = "", digits: int = 0) -> str:
     return f"{value:,.{digits}f} {unit}".strip()
 
