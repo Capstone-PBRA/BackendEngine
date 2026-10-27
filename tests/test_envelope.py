@@ -16,11 +16,17 @@ def test_components_and_total():
     assert e.h["slab"] == pytest.approx(g.footprint / 1.0)
     assert e.h["windows"] == pytest.approx(27 * 1.6)
     assert e.h["doors"] == pytest.approx(3.9 * 1.6)
-    assert e.h["infiltration"] == pytest.approx(0.33 * 2.5 / 20 * g.volume)
+    assert e.h["infiltration"] == pytest.approx(0.33 * 2.5 / 12.7 * g.volume)
     assert e.h["ventilation"] == pytest.approx(1.2 * 22 * (1 - 0.6))
     assert e.h_total == pytest.approx(sum(e.h.values()))
     assert e.annual_loss["walls"] == pytest.approx(e.h["walls"] * HDD * 24 / 1000)
     assert e.total_loss == pytest.approx(e.h_total * HDD * 24 / 1000)
+
+
+def test_divisor_override():
+    r = make_resolved(envelope={"ach50_to_natural_divisor": 20})
+    g = geometry.compute(r)
+    assert envelope.compute(r, g, HDD).h["infiltration"] == pytest.approx(0.33 * 2.5 / 20 * g.volume)
 
 
 def test_r_value_input_feeds_u():

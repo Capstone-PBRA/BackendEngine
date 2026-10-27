@@ -84,13 +84,16 @@ def resolve(house: HouseInput, defaults: dict | None = None) -> ResolvedInputs:
         for name, info in type(model).model_fields.items():
             key = f"{section}.{name}"
             entry = table.get(name, {})
-            unit = (info.json_schema_extra or {}).get("unit") or entry.get("unit", "-")
+            extra = info.json_schema_extra or {}
+            unit = extra.get("unit") or entry.get("unit", "-")
             user = getattr(model, name)
 
             if user is not None:
                 value, source = _from_user(user, rsi_to_r)
                 out[key] = ResolvedValue(key, value, unit, "user", source)
                 continue
+            if extra.get("override"):
+                continue   # not given: the engine derives it
 
             if not entry:
                 missing.append(key)

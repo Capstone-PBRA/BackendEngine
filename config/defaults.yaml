@@ -147,9 +147,14 @@ envelope:
     flag: standard
     review: TODO
   ach50_to_natural_divisor:
-    value: 20
+    # Was 20 (ACH50 / 20 rule of thumb), which gave about 60 % of HOT2000's air leakage loss.
+    value: 12.7
     unit: "-"
-    source: Build Plan Phase 0 (ACH50 / 20 rule of thumb)
+    source: >-
+      EnerGuide Rating System open data 2021, Calgary single-detached (n=3477):
+      median of AIR50P / implied natural ACH, where implied ACH = EGHHLAIR /
+      (0.33 x volume x HDD18 x 24), volume = FLOORAREA x 2.5 (IQR 10.9-14.0;
+      ~11 for ACH50 < 2)
     flag: default
     review: TODO
   ventilation_rate:
@@ -259,6 +264,12 @@ roof:
     value: 1.0
     unit: "-"
     source: no shading assumed
+    flag: default
+    review: TODO
+  solar_thermal_enabled:
+    value: true
+    unit: "-"
+    source: Phase 4 - solar thermal included in every run unless turned off
     flag: default
     review: TODO
   solar_thermal_sizing_rule:

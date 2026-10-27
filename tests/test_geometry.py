@@ -57,6 +57,20 @@ def test_cathedral_ceiling_is_the_sloped_roof():
     assert g.ceiling_area == pytest.approx(g.roof_area)
 
 
+def test_measured_areas_replace_derived():
+    areas = {"wall_area": 172.5, "ceiling_area": 161.3, "window_area": 26.02,
+             "basement_wall_area": 138.3, "slab_area": 133.4}
+    g = geometry.compute(make_resolved(building=areas))
+    assert (g.wall_area, g.ceiling_area, g.window_area, g.basement_wall_area, g.slab_area) == tuple(areas.values())
+    assert sum(f.window_area for f in g.facades) == pytest.approx(26.02)
+
+
+def test_unset_overrides_are_not_in_the_table():
+    keys = set(make_resolved().table()["key"])
+    assert "building.wall_area" not in keys
+    assert "building.wall_area" in set(make_resolved(building={"wall_area": 100}).table()["key"])
+
+
 def test_openings_larger_than_wall_rejected():
     with pytest.raises(ValueError, match="exceed"):
         geometry.compute(make_resolved(building={"window_to_wall_ratio": 0.99}))

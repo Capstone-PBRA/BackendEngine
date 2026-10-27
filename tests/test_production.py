@@ -34,6 +34,13 @@ def test_collector_capped_at_usable_roof():
     assert p.pv.area == pytest.approx(0)
 
 
+def test_solar_thermal_off_gives_pv_the_whole_roof():
+    _, _, p = build(roof={"solar_thermal_enabled": False})
+    assert p.solar_thermal.collector_area == 0
+    assert p.solar_thermal.yield_kwh == 0
+    assert p.pv.area == pytest.approx(p.usable_roof_area)
+
+
 def test_ground_source_only_for_gshp():
     _, _, p = build(systems={"heating_system": "gshp"})
     assert p.ground_source == pytest.approx(20_000 - 20_000 / 3.2)

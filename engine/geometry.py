@@ -50,6 +50,12 @@ def angle_between(a: float, b: float) -> float:
     return abs((a - b + 180) % 360 - 180)
 
 
+def _measured(r: ResolvedInputs, name: str, derived: float) -> float:
+    """User-entered area if given, else the derived one."""
+    key = f"building.{name}"
+    return r[key] if key in r else derived
+
+
 def compute(r: ResolvedInputs) -> Geometry:
     floors = r["building.floors"]
     footprint = r["building.floor_area_m2"] / (floors + 1)
@@ -60,7 +66,7 @@ def compute(r: ResolvedInputs) -> Geometry:
     basement_height = r["building.basement_wall_height"]
 
     gross_wall = perimeter * height
-    window_total = r["building.window_to_wall_ratio"] * gross_wall
+    window_total = _measured(r, "window_area", r["building.window_to_wall_ratio"] * gross_wall)
     split = r["building.window_split"]
     front = r["building.orientation_deg"]
     facades = []
@@ -70,7 +76,7 @@ def compute(r: ResolvedInputs) -> Geometry:
         facades.append(Facade(az, compass, side * height, window_total * split.get(compass, 0.0)))
 
     doors = r["building.door_area"]
-    net_wall = gross_wall - window_total - doors
+    net_wall = _measured(r, "wall_area", gross_wall - window_total - doors)
     if net_wall <= 0:
         raise ValueError("windows and doors exceed the above-grade wall area")
 
@@ -91,9 +97,9 @@ def compute(r: ResolvedInputs) -> Geometry:
         window_area=window_total,
         door_area=doors,
         wall_area=net_wall,
-        basement_wall_area=perimeter * basement_height,
-        slab_area=footprint,
-        ceiling_area=footprint if roof_type == "pitched_attic" else roof_area,
+        basement_wall_area=_measured(r, "basement_wall_area", perimeter * basement_height),
+        slab_area=_measured(r, "slab_area", footprint),
+        ceiling_area=_measured(r, "ceiling_area", footprint if roof_type == "pitched_attic" else roof_area),
         roof_area=roof_area,
         roof_tilt=tilt,
         roof_azimuth=roof_azimuth,

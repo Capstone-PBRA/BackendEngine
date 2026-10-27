@@ -19,6 +19,11 @@ def unit(u: str) -> dict:
     return {"json_schema_extra": {"unit": u}}
 
 
+def area_override() -> dict:
+    """Optional measured area; replaces the derived geometry when given, no default."""
+    return {"default": None, "gt": 0, "json_schema_extra": {"unit": "m2", "override": True}}
+
+
 class _Section(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -58,6 +63,13 @@ class BuildingForm(_Section):
     window_to_wall_ratio: float | None = Field(None, ge=0, lt=1)
     window_split: dict[Facade, float] | None = None
     door_area: float | None = Field(None, ge=0)
+
+    # Measured areas, e.g. from an EnerGuide report
+    wall_area: float | None = Field(**area_override())          # net above-grade wall
+    ceiling_area: float | None = Field(**area_override())
+    window_area: float | None = Field(**area_override())
+    basement_wall_area: float | None = Field(**area_override())
+    slab_area: float | None = Field(**area_override())
 
     @model_validator(mode="after")
     def _check(self):
@@ -111,6 +123,7 @@ class Roof(_Section):
     pv_module_efficiency: float | None = Field(None, gt=0, le=1)
     pv_system_derate: float | None = Field(None, gt=0, le=1)
     pv_shading_factor: float | None = Field(None, ge=0, le=1)
+    solar_thermal_enabled: bool | None = None
     solar_thermal_sizing_rule: Literal["match_dhw_demand"] | None = None
     solar_thermal_collector_efficiency: float | None = Field(None, gt=0, le=1)
 

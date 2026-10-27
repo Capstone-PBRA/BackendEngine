@@ -1,7 +1,7 @@
 """PV, solar thermal and ground-source production (Build Plan steps 20-22).
 
 DP1: solar thermal is sized to the DHW demand first; PV gets the rest of the
-usable roof.
+usable roof (all of it when solar thermal is turned off).
 """
 from dataclasses import dataclass
 
@@ -40,9 +40,11 @@ class Production:
 def compute(r: ResolvedInputs, geo: Geometry, roof_poa: float, dhw: Dhw, heating: Heating) -> Production:
     usable = geo.roof_area * r["roof.pv_usable_roof_fraction"]
 
-    st_eff = r["roof.solar_thermal_collector_efficiency"]
-    collector = min(dhw.thermal_demand / (st_eff * roof_poa), usable) if roof_poa > 0 else 0.0
-    st_yield = min(collector * roof_poa * st_eff, dhw.thermal_demand)
+    collector = st_yield = 0.0
+    if r["roof.solar_thermal_enabled"] and roof_poa > 0:
+        st_eff = r["roof.solar_thermal_collector_efficiency"]
+        collector = min(dhw.thermal_demand / (st_eff * roof_poa), usable)
+        st_yield = min(collector * roof_poa * st_eff, dhw.thermal_demand)
 
     pv_area = usable - collector
     pv_eff = r["roof.pv_module_efficiency"]

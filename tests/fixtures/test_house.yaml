@@ -1,2 +1,69 @@
-# Test house from the Post-Retrofit Homeowner Information Sheet.
-# Populated in Phase 5, step 24.
+# Test house from the Post-Retrofit EnerGuide Homeowner Information Sheet
+# (file 55A4E00008, data collected 2024-06-06, report 2024-11-08; 1969 split-level).
+# Loads directly as engine.inputs.HouseInput. "Sheet p.N" = page of that PDF.
+
+location:
+  # ASSUMPTION: sheet location is redacted; using the Calgary station coordinates
+  latitude: 51.11
+  longitude: -114.02
+
+building:
+  building_type: single_detached
+  # Sheet p.1/p.3: 286.3 m2 heated = 153 above grade + 133.3 below grade
+  floor_area_m2: 286.3
+  # ASSUMPTION: split-level treated as 1 storey + basement
+  floors: 1
+  # ASSUMPTION: sheet gives no orientation; window split left at the default
+  orientation_deg: 180
+  # Sheet p.2 main walls: 8.4 + 10.8 + 153.3
+  wall_area: 172.5
+  # Sheet p.2 attic/ceiling: two cathedral ceilings, 103.8 + 57.5
+  ceiling_area: 161.3
+  # Sheet p.2 windows: total window area
+  window_area: 26.02
+  # Sheet p.2 exterior doors: total door area
+  door_area: 9.24
+  # Sheet p.2 foundations 1-3: concrete walls 46.4 + 40.7 + 41.9, pony walls 3.1 + 6.2
+  basement_wall_area: 138.3
+  # Sheet p.2 foundations 1-3 slabs: 36.3 + 47.8 + 49.3
+  slab_area: 133.4
+
+envelope:
+  # Area-weighted effective RSI (sum A / sum(A / RSI)): 5.00, 5.15, 5.18
+  rsi_above_grade_wall: {rsi: 5.17}
+  # Area-weighted effective RSI: 10.46, 10.39
+  rsi_cathedral_or_flat_roof: {rsi: 10.43}
+  # Nominal 4.92 (sheet gives no effective RSI for the concrete walls;
+  # pony walls are 4.82 / 5.01 effective)
+  rsi_foundation_wall: {rsi: 4.92}
+  # Slabs are N/A (uninsulated) on the sheet; effective RSI incl. soil pending.
+  # rsi_slab_below_grade_unheated: {rsi: ...}
+  # ASSUMPTION: mean of 22 windows weighted by count (sheet gives no per-window area)
+  u_window: 1.50
+  # Mean of 4 doors weighted by count: 2 x 3.4, 2 x 1.0
+  u_door: 2.2
+  # Sheet p.2 airtightness
+  ach50: 0.95
+  # Sheet p.3 whole-home ventilation: HRV 27 L/s, 83 %
+  ventilation_rate: 27
+  hrv_recovery_efficiency: 0.83
+
+systems:
+  # Sheet p.2: ASHP 9.5 HSPF (+ electric furnace backup, ductless mini-split)
+  heating_system: ashp
+  # 9.5 HSPF / 3.412 Btu/Wh
+  ashp_cop: 2.78
+  # Sheet p.3: "integrated heat pump" water heater, 0.90 EF.
+  # ASSUMPTION: integrated = heated by the ASHP, so UEF = ASHP COP 2.78.
+  # EF 0.90 gave ~3,860 kWh vs the sheet's ~1,065 kWh (7 % of 15,212);
+  # COP 2.78 gives ~1,250 kWh.
+  dhw_heater: heat_pump
+  dhw_uef: 2.78
+  # ASSUMPTION: sheet ventilation is 1 % of 15,212 kWh = ~152 kWh/yr,
+  # i.e. ~17 W average over 8760 h (default 60 W gave 526 kWh).
+  hrv_fan_power: 17
+
+roof:
+  roof_type: cathedral
+  # Sheet p.1: solar water heating 0 GJ
+  solar_thermal_enabled: false
