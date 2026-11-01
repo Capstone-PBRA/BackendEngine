@@ -1,4 +1,4 @@
-"""PV, solar thermal and ground-source production (Build Plan steps 20-22).
+"""PV, solar thermal and ground-source generation (Build Plan steps 20-22).
 
 DP1: solar thermal is sized to the DHW demand first; PV gets the rest of the
 usable roof (all of it when solar thermal is turned off), or less when the user
@@ -31,7 +31,7 @@ class PV:
 
 
 @dataclass(frozen=True)
-class Production:
+class Generation:
     roof_poa: float         # kWh/m2/yr on the roof plane
     usable_roof_area: float
     solar_thermal: SolarThermal
@@ -43,7 +43,7 @@ class Production:
         return self.pv.yield_kwh + self.solar_thermal.yield_kwh + self.ground_source
 
 
-def compute(r: ResolvedInputs, geo: Geometry, roof_poa: float, dhw: Dhw, heating: Heating) -> Production:
+def compute(r: ResolvedInputs, geo: Geometry, roof_poa: float, dhw: Dhw, heating: Heating) -> Generation:
     """Share the roof between solar hot water and PV, then add ground-source heat.
 
     roof_poa is the sunshine landing on the roof over a year, kWh per m2.
@@ -78,7 +78,7 @@ def compute(r: ResolvedInputs, geo: Geometry, roof_poa: float, dhw: Dhw, heating
     if heating.selected == "gshp":
         ground = heating.demand - heating.energy.energy
 
-    return Production(
+    return Generation(
         roof_poa=roof_poa,
         usable_roof_area=usable,
         solar_thermal=SolarThermal(collector, st_yield),

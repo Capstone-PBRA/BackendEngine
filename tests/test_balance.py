@@ -1,11 +1,11 @@
 import pytest
 
 from engine import balance, baseload, dhw, heating
-from engine.production import PV, Production, SolarThermal
+from engine.generation import PV, Generation, SolarThermal
 from tests.helpers import make_resolved
 
-PROD = Production(roof_poa=1500, usable_roof_area=50, solar_thermal=SolarThermal(5, 2_000),
-                  pv=PV(45, 9, 9_000), ground_source=0)
+GEN = Generation(roof_poa=1500, usable_roof_area=50, solar_thermal=SolarThermal(5, 2_000),
+                 pv=PV(45, 9, 9_000), ground_source=0)
 
 
 def build(**kw):
@@ -13,7 +13,7 @@ def build(**kw):
     h = heating.compute(r, loss=10_000, solar_gain=0)
     d = dhw.compute(r)
     b = baseload.compute(r)
-    return h, d, b, balance.compute(r, h, d, b, PROD)
+    return h, d, b, balance.compute(r, h, d, b, GEN)
 
 
 def test_totals_by_fuel():
@@ -29,7 +29,7 @@ def test_totals_by_fuel():
 def test_all_energy_view():
     _, _, _, bal = build()
     v = bal.all_energy
-    assert v.production == pytest.approx(11_000)
+    assert v.generation == pytest.approx(11_000)
     assert v.consumption == pytest.approx(bal.totals.combined)
     assert v.net == pytest.approx(11_000 - bal.totals.combined)
 

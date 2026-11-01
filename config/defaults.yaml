@@ -223,7 +223,7 @@ systems:
     flag: default
     review: TODO
 
-# --- Roof and production ---------------------------------------------------
+# --- Roof and generation ---------------------------------------------------
 roof:
   roof_type:
     value: pitched_attic

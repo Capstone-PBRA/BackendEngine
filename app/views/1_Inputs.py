@@ -77,7 +77,7 @@ SECTIONS = {
         Field("hrv_fan_power", "HRV fan power"),
         Field("hrv_run_hours", "HRV running hours"),
     ]),
-    "roof": ("Roof & production", [
+    "roof": ("Roof & generation", [
         Field("roof_type", "Roof type", "select", ("pitched_attic", "cathedral", "flat")),
         Field("roof_pitch", "Roof pitch"),
         Field("solar_thermal_enabled", "Include solar thermal", "bool"),

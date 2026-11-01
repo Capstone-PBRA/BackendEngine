@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from engine import balance, baseload, climate, dhw, envelope, geometry, heating, production
+from engine import balance, baseload, climate, dhw, envelope, generation, geometry, heating
 from engine.resolver import ResolvedInputs
 
 
@@ -16,7 +16,7 @@ class Results:
     heating: heating.Heating
     dhw: dhw.Dhw
     baseload: baseload.Baseload
-    production: production.Production
+    generation: generation.Generation
     balance: balance.Balance
 
 
@@ -24,7 +24,7 @@ def run(r: ResolvedInputs, weather: pd.DataFrame) -> Results:
     """Calculate everything for one house. Each step only needs the ones before it:
 
     climate -> shape -> heat loss -> solar gains -> heating -> hot water and
-    appliances -> production -> balance.
+    appliances -> generation -> balance.
     """
     hdd = climate.hdd(weather, 18.0)
     geo = geometry.compute(r)
@@ -43,7 +43,7 @@ def run(r: ResolvedInputs, weather: pd.DataFrame) -> Results:
 
     # yearly sunshine on the roof plane, Wh/m2 summed -> kWh/m2
     roof_poa = float(climate.poa_irradiance(weather, solpos, geo.roof_tilt, geo.roof_azimuth, albedo).sum()) / 1000
-    prod = production.compute(r, geo, roof_poa, water, heat)
+    gen = generation.compute(r, geo, roof_poa, water, heat)
 
     return Results(
         hdd=hdd,
@@ -53,6 +53,6 @@ def run(r: ResolvedInputs, weather: pd.DataFrame) -> Results:
         heating=heat,
         dhw=water,
         baseload=base,
-        production=prod,
-        balance=balance.compute(r, heat, water, base, prod),
+        generation=gen,
+        balance=balance.compute(r, heat, water, base, gen),
     )

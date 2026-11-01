@@ -7,7 +7,7 @@ from streamlit.testing.v1 import AppTest
 
 APP = Path(__file__).resolve().parents[1] / "app"
 sys.path.insert(0, str(APP))
-from common import fmt_signed, run_house  # noqa: E402
+from common import fmt_signed, net_zero_gap, run_house  # noqa: E402
 from common import test_house as fixture_house  # noqa: E402  (renamed so pytest doesn't collect it)
 
 PAGES = APP / "views"
@@ -31,6 +31,17 @@ def runs():
     changed = copy.deepcopy(house)
     changed["envelope"]["ach50"] = 3.0
     return run_house(house), run_house(changed)
+
+
+@pytest.mark.parametrize("generation, consumption, covered, headline", [
+    (7_000, 14_000, 0.5, "50 % away from net zero"),
+    (15_400, 14_000, 1.1, "10 % past net zero"),
+    (14_000, 14_000, 1.0, "At net zero"),
+    (13_990, 14_000, 13_990 / 14_000, "At net zero"),   # rounds to 0 %
+    (500, 0, 1.0, "Net zero"),
+])
+def test_net_zero_gap(generation, consumption, covered, headline):
+    assert net_zero_gap(generation, consumption) == (pytest.approx(covered), headline)
 
 
 @pytest.mark.parametrize("value, unit, digits, expected", [
@@ -104,7 +115,7 @@ def test_inputs_pv_size():
     button(at, "Load test house").click().run()
     at.number_input(key="roof.pv_size_kwp").set_value(5.0)
     button(at, "Run estimate").click().run()
-    assert at.session_state["current"].results.production.pv.kwp == pytest.approx(5)
+    assert at.session_state["current"].results.generation.pv.kwp == pytest.approx(5)
 
 
 @pytest.mark.parametrize("name", ["2_Results.py", "3_Assumptions.py", "4_Compare.py"])
@@ -120,7 +131,9 @@ def test_results(runs):
     assert at.warning   # slab RSI is still the placeholder
     status = runs[0].results.balance.all_energy.status
     assert any(status in m.value for m in at.markdown)
-    assert at.metric[0].value == fmt_signed(runs[0].results.balance.all_energy.net)
+    assert [t.label for t in at.tabs] == [":material/flag: Summary", ":material/table_view: Details"]
+    # the signed net balance still appears, in the Details tab
+    assert fmt_signed(runs[0].results.balance.all_energy.net) in [m.value for m in at.metric]
 
 
 def test_assumptions(runs):
@@ -133,3 +146,6 @@ def test_compare(runs):
     assert not at.exception
     assert "envelope.ach50" in at.dataframe[0].value["Input"].tolist()
     assert len(at.metric) == 11
+    # a leakier house (ACH50 0.95 -> 3.0) loses more heat: said in words, not just a sign
+    chips = " ".join(m.value for m in at.markdown)
+    assert "Worse by" in chips and "No change" in chips

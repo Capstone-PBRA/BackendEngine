@@ -1,6 +1,6 @@
 import pytest
 
-from engine import dhw, geometry, heating, production
+from engine import dhw, geometry, heating, generation
 from tests.helpers import make_resolved
 
 POA = 1500.0
@@ -11,7 +11,7 @@ def build(**kw):
     g = geometry.compute(r)
     d = dhw.compute(r)
     h = heating.compute(r, loss=20_000, solar_gain=0)
-    return g, d, production.compute(r, g, POA, d, h)
+    return g, d, generation.compute(r, g, POA, d, h)
 
 
 def test_solar_thermal_sized_to_dhw_then_pv_gets_the_rest():

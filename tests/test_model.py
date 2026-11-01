@@ -26,7 +26,7 @@ def test_heating_uses_raw_gains_once(results):
 
 def test_sanity_ranges(results):
     assert 20 < results.heating.demand_intensity < 300
-    pv = results.production.pv
+    pv = results.generation.pv
     # step 20 applies only the 14% derate (no temperature/inverter loss),
     # so this sits above NRCan's ~1290 kWh/kW for Calgary
     assert 1100 < pv.yield_kwh / pv.kwp < 1500
@@ -34,4 +34,4 @@ def test_sanity_ranges(results):
 
 def test_balance_identity(results):
     b = results.balance
-    assert b.all_energy.net == pytest.approx(results.production.total - b.totals.combined)
+    assert b.all_energy.net == pytest.approx(results.generation.total - b.totals.combined)

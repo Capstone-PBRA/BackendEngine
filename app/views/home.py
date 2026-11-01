@@ -11,7 +11,7 @@ eyebrow("Calgary · single-detached homes")
 st.title("How close is your home to net zero?")
 st.html(
     '<p class="lead">Enter a few facts about a house and get its annual energy use, what its roof '
-    "could produce, and the balance between the two. Anything you leave blank uses a documented "
+    "could generate, and the balance between the two. Anything you leave blank uses a documented "
     "default, and every assumption is listed with its source.</p>"
 )
 
@@ -30,11 +30,12 @@ st.subheader("How it works")
 steps = [
     (":material/tune:", "1 · Inputs", "Five required fields: location, floor area, floors and orientation. "
      "Open any section to override a default.", "views/1_Inputs.py"),
-    (":material/insights:", "2 · Results", "Net-zero balance in both views, consumption by fuel, production, "
-     "where heat is lost and a heating-system comparison.", "views/2_Results.py"),
+    (":material/insights:", "2 · Results", "How far the house is from net zero, at a glance. Details has both "
+     "net-zero views, every figure, where heat is lost and a heating-system comparison.", "views/2_Results.py"),
     (":material/fact_check:", "3 · Assumptions", "Every value the engine used, whether you entered it or it "
      "came from a standard or a project default.", "views/3_Assumptions.py"),
-    (":material/compare_arrows:", "4 · Compare", "Pin a baseline, change an input, and see exactly what moved.",
+    (":material/compare_arrows:", "4 · Compare", "Pin a baseline, change an input, and see whether each "
+     "figure got better or worse.",
      "views/4_Compare.py"),
 ]
 for row in (steps[:2], steps[2:]):

@@ -1,17 +1,19 @@
 # PBRA: net-zero energy estimate for Calgary homes
 
 PBRA estimates how close a single-detached house in Calgary is to **net zero**:
-how much energy it uses in a year, how much its roof could produce, and the
+how much energy it uses in a year, how much its roof could generate, and the
 difference between the two.
 
 You give it five facts about the house (location, floor area, floors and the
 direction it faces). Everything else has a documented default that you can
 override. The result tells you:
 
-- the **net-zero balance**, as a signed number (**+** surplus, **−** shortfall)
-  with a label: *Net zero*, *Within model uncertainty* or *Not net zero*
+- **how far the house is from net zero**, as one bar and a headline such as
+  "52 % away from net zero", with a label: *Net zero*, *Within model uncertainty*
+  or *Not net zero*
+- the **net-zero balance** behind it, as a signed number (**+** surplus, **−** shortfall)
 - energy **consumption** by fuel (electricity and gas, in kWh and GJ)
-- **production** from solar PV, solar hot water and a ground-source heat pump
+- **generation** from solar PV, solar hot water and a ground-source heat pump
 - **where the house loses heat** (walls, windows, basement, air leakage, …)
 - what the heating would cost in energy with a **gas furnace, an air-source heat
   pump or a ground-source heat pump**
@@ -71,10 +73,10 @@ If that port is busy, add `--server.port 8502`.
 | Page | What you do there |
 | --- | --- |
 | **Overview** | A short introduction. **Try the test house** opens Inputs with a real, already-evaluated house filled in. |
-| **Inputs** | Fill in the five required fields, then press **Run estimate**. Open any of the five sections (Building, Envelope, Systems, Roof & production, Operating conditions) to change a default. Every empty box shows the default it will use; the **?** next to a field gives its source. Insulation can be entered as metric **RSI** or imperial **R**. |
-| **Results** | The net-zero balance in two views (below), consumption and production, the heat-loss chart and the heating-system comparison. |
+| **Inputs** | Fill in the five required fields, then press **Run estimate**. Open any of the five sections (Building, Envelope, Systems, Roof & generation, Operating conditions) to change a default. Every empty box shows the default it will use; the **?** next to a field gives its source. Insulation can be entered as metric **RSI** or imperial **R**. |
+| **Results** | Two tabs. **Summary** (for everyone): one bar showing how far the house is from net zero, its status label, energy used and generated, and its largest heat loss. **Details** (for technical users): the net-zero balance in two views (below), consumption and generation, the heat-loss chart and the heating-system comparison. |
 | **Assumptions** | A table of every value the run used, tagged **user** (you entered it), **standard** (from a published standard or dataset) or **default** (a project choice). Placeholders are highlighted red and values still to be reviewed amber. Below it: the tool's stated limits. |
-| **Compare** | Pin a run as the **baseline**, change an input, run again, and see which inputs changed and how every result moved (green = better, red = worse). |
+| **Compare** | Pin a run as the **baseline**, change an input and run again. You see both net-zero bars side by side and how many percentage points closer (or further) the house got, which inputs changed, and every figure with a chip saying **Better by …** (green) or **Worse by …** (red). "Better" follows the meaning, not the sign: more generation is better, more heat loss is worse. |
 
 **The five required fields**
 
@@ -87,7 +89,7 @@ If that port is busy, add `--server.port 8502`.
 
 **The two net-zero views**
 
-- **All energy combined:** all production (PV + solar hot water + heat taken from
+- **All energy combined:** all generation (PV + solar hot water + heat taken from
   the ground) minus all consumption (electricity + gas). This is how the EnerGuide
   rating counts it: a house is net zero at an EnerGuide rating of 0 GJ/yr.
 - **Electricity only:** PV minus electricity use. Gas is reported separately and is
@@ -97,7 +99,7 @@ If that port is busy, add `--server.port 8502`.
 
 | Label | Rule |
 | --- | --- |
-| Net zero | production ≥ consumption |
+| Net zero | generation ≥ consumption |
 | Within model uncertainty | shortfall ≤ **20 %** of consumption |
 | Not net zero | larger shortfall |
 
@@ -138,13 +140,13 @@ order:
    365, divided by the water heater's efficiency (UEF).
 8. **Lights, appliances and fans.** 19.5 kWh/day (the EnerGuide standard) plus the
    ventilation fan's power × running hours.
-9. **Production.**
+9. **Generation.**
    - **Solar hot water** is sized to cover the hot-water demand first.
    - **PV** uses the rest of the usable roof (75 % of it by default), or the
      array size you enter: area × roof sunshine × module efficiency × derate × shading.
    - **Ground-source heat** (only with a ground-source heat pump) is the heat taken
      from the ground: heat delivered − electricity used.
-10. **Balance.** Net = production − consumption, in both views.
+10. **Balance.** Net = generation − consumption, in both views.
 
 ---
 
@@ -218,6 +220,8 @@ Try another slab value with `--slab-rsi`, e.g. `python scripts/validate.py --sla
 ## Known limits
 
 - **Annual method only:** no monthly results and no space cooling.
+- **No resilience estimate** (Output 2.4, e.g. how many hours a house stays warm in a
+  winter power outage). Deferred; it needs a definition and a thermal-mass default first.
 - **Calgary only** (within 50 km of the weather station).
 - **Single-detached houses with a full basement** only.
 - **Basement slab insulation is a placeholder** (RSI 4.0) until a sourced value arrives.
@@ -252,7 +256,7 @@ Try another slab value with `--slab-rsi`, e.g. `python scripts/validate.py --sla
 │   ├── heating.py            heating demand and the three systems
 │   ├── dhw.py                hot water
 │   ├── baseload.py           lights, appliances, fans
-│   ├── production.py         PV, solar hot water, ground-source heat
+│   ├── generation.py         PV, solar hot water, ground-source heat
 │   ├── balance.py            totals, both net-zero views, status label
 │   └── model.py              run(): calls every module in order
 ├── config/defaults.yaml      every default, with source and review status
@@ -277,7 +281,7 @@ Try another slab value with `--slab-rsi`, e.g. `python scripts/validate.py --sla
 python -m pytest -q
 ```
 
-Expect about 116 passed and 5 skipped (the sheet comparisons, until the slab RSI is real).
+Expect about 121 passed and 5 skipped (the sheet comparisons, until the slab RSI is real).
 
 **Use the engine without the app**
 
@@ -324,3 +328,4 @@ print(results.balance.all_energy.net, results.balance.all_energy.status)
 - **Check the NBC 9.36 values** and every default still marked `review: TODO`.
 - **Calibrate η** and consider a lower PV derate.
 - **Confirm the weather file's edition** (CWEC2011 vs a newer release).
+- **Resilience (Output 2.4):** decide what it means (e.g. hours above 15 °C in a winter outage, or hours of backup power) before it can be calculated and compared.

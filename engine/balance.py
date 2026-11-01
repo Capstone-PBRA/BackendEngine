@@ -1,14 +1,14 @@
 """Net-zero balance, both D2 views (Build Plan steps 19 and 23).
 
-Net = production - consumption, so a positive value is a surplus.
+Net = generation - consumption, so a positive value is a surplus.
 """
 from dataclasses import dataclass
 from typing import Literal
 
 from engine.baseload import Baseload
 from engine.dhw import Dhw
+from engine.generation import Generation
 from engine.heating import Heating
-from engine.production import Production
 from engine.resolver import ResolvedInputs
 
 
@@ -34,7 +34,7 @@ def net_zero_status(net: float, consumption: float) -> NetZeroStatus:
 
 @dataclass(frozen=True)
 class Totals:
-    """Consumption by fuel before any production (Output 3.6)."""
+    """Consumption by fuel before any generation (Output 3.6)."""
     electricity: float   # kWh/yr
     gas: float           # kWh/yr
     combined: float      # kWh/yr
@@ -44,8 +44,8 @@ class Totals:
 
 @dataclass(frozen=True)
 class AllEnergyView:
-    """D2 view 1: every fuel and every production source combined."""
-    production: float
+    """D2 view 1: every fuel and every generation source combined."""
+    generation: float
     consumption: float
     net: float
 
@@ -79,8 +79,8 @@ class Balance:
     electricity_only: ElectricityView
 
 
-def compute(r: ResolvedInputs, heating: Heating, dhw: Dhw, baseload: Baseload, production: Production) -> Balance:
-    """Total the consumption by fuel, then compare it with production two ways."""
+def compute(r: ResolvedInputs, heating: Heating, dhw: Dhw, baseload: Baseload, generation: Generation) -> Balance:
+    """Total the consumption by fuel, then compare it with generation two ways."""
     kwh_per_gj = r["constants.kwh_per_gj"]
     # Lights, appliances and fans are always electric; heating and hot water go
     # to whichever fuel their equipment uses.
@@ -97,16 +97,16 @@ def compute(r: ResolvedInputs, heating: Heating, dhw: Dhw, baseload: Baseload, p
         gas_gj=by_fuel["gas"] / kwh_per_gj,
     )
 
-    # View 1 (EnerGuide-style): everything produced against everything used.
-    all_energy = AllEnergyView(production.total, combined, production.total - combined)
+    # View 1 (EnerGuide-style): everything generated against everything used.
+    all_energy = AllEnergyView(generation.total, combined, generation.total - combined)
 
     # View 2: only PV electricity against electricity use. Solar hot water isn't
     # electricity, so instead it shrinks the water heater's own fuel: every kWh of
     # solar heat saves 1 / UEF kWh of gas or electricity.
-    offset = production.solar_thermal.yield_kwh / dhw.uef
+    offset = generation.solar_thermal.yield_kwh / dhw.uef
     net_fuel = dict(by_fuel)
     net_fuel[dhw.fuel] -= offset
-    pv = production.pv.yield_kwh
+    pv = generation.pv.yield_kwh
     electricity_only = ElectricityView(
         pv=pv,
         electricity=net_fuel["electricity"],
