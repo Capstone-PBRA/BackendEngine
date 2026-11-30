@@ -1,0 +1,251 @@
+# Phase 3 Table 38: EnerGuide homeowner sheet -> engine inputs (E7).
+#
+# One entry per sheet item. The mapping is data so the team can correct a label
+# or a range without touching code, and so the table in the design document and
+# the thing the code actually does stay the same table.
+#
+# Scope (Q4, unconfirmed): the EnerGuide homeowner sheet only. Nothing here
+# assumes any other document.
+#
+# Each entry:
+#   id          stable name for this sheet item
+#   sheet_item  how Table 38 names it
+#   page        the page(s) it is printed on; a value found elsewhere is flagged
+#               but still offered, because sheet layouts vary by report year
+#   labels      lower-case substrings matched against the OCR field label,
+#               first match wins; order matters where one label contains another
+#   input_key   the engine input it fills, or omitted for reference-only rows
+#   combine     single | sum | area_weighted_rsi | area_weighted_mean
+#   convert     none | percent_to_fraction | hspf_to_cop | rsi_or_r |
+#               gj_zero_to_false | keyword
+#   range       [min, max] the converted value must fall inside
+#   keywords    for convert: keyword - enum value -> substrings to look for
+#   na_means_missing  "N/A" on the sheet means the user has to enter it
+#
+# Conversions follow Table 38: RSI = R / 5.678, COP = HSPF / 3.412, percentages
+# become fractions. The expected results are the values in
+# tests/fixtures/test_house.yaml, which cites a sheet page for every number.
+
+confidence_threshold: 0.80
+
+fields:
+  - id: floor_area
+    sheet_item: Heated floor area (p.1, p.3)
+    page: [1, 3]
+    labels: ["heated floor area"]
+    input_key: building.floor_area_m2
+    combine: sum          # above-grade + below-grade are printed separately
+    range: [20, 2000]
+
+  - id: wall_area
+    sheet_item: Main walls - areas (p.2)
+    page: [2]
+    labels: ["main wall area", "above-grade wall area", "above grade wall area"]
+    input_key: building.wall_area
+    combine: sum
+    range: [10, 2000]
+
+  - id: wall_rsi
+    sheet_item: Main walls - effective RSI (p.2)
+    page: [2]
+    labels: ["main wall", "main walls", "wall insulation"]
+    input_key: envelope.rsi_above_grade_wall
+    combine: area_weighted_rsi
+    convert: rsi_or_r
+    range: [0.3, 20]
+
+  - id: ceiling_area
+    sheet_item: Attic or cathedral ceilings - area (p.2)
+    page: [2]
+    labels: ["ceiling area", "attic area"]
+    input_key: building.ceiling_area
+    combine: sum
+    range: [10, 1000]
+
+  - id: attic_rsi
+    sheet_item: Attic ceilings - effective RSI (p.2)
+    page: [2]
+    labels: ["attic ceiling", "attic insulation", "attic effective"]
+    input_key: envelope.rsi_attic_ceiling
+    combine: area_weighted_rsi
+    convert: rsi_or_r
+    range: [0.5, 30]
+
+  - id: cathedral_rsi
+    sheet_item: Cathedral or flat roof - effective RSI (p.2)
+    page: [2]
+    labels: ["cathedral", "flat roof"]
+    input_key: envelope.rsi_cathedral_or_flat_roof
+    combine: area_weighted_rsi
+    convert: rsi_or_r
+    range: [0.5, 30]
+
+  - id: window_area
+    sheet_item: Windows - total area (p.2)
+    page: [2]
+    labels: ["window area", "total window"]
+    input_key: building.window_area
+    combine: sum
+    range: [1, 500]
+
+  - id: window_u
+    sheet_item: Windows - U-values (p.2)
+    page: [2]
+    labels: ["window u"]
+    input_key: envelope.u_window
+    # Mean U weighted by area; by count when the sheet gives no per-window
+    # area, which Table 38 says to flag.
+    combine: area_weighted_mean
+    range: [0.5, 6]
+
+  - id: door_area
+    sheet_item: Exterior doors - area (p.2)
+    page: [2]
+    labels: ["door area"]
+    input_key: building.door_area
+    combine: sum
+    range: [0.5, 50]
+
+  - id: door_u
+    sheet_item: Exterior doors - U-values (p.2)
+    page: [2]
+    labels: ["door u"]
+    input_key: envelope.u_door
+    combine: area_weighted_mean
+    range: [0.5, 6]
+
+  - id: basement_wall_area
+    sheet_item: Foundation walls - area (p.2)
+    page: [2]
+    labels: ["foundation wall area", "basement wall area", "pony wall area"]
+    input_key: building.basement_wall_area
+    combine: sum
+    range: [5, 1000]
+
+  - id: foundation_rsi
+    sheet_item: Foundation walls - effective RSI (p.2)
+    page: [2]
+    labels: ["foundation wall", "pony wall", "basement wall"]
+    input_key: envelope.rsi_foundation_wall
+    combine: area_weighted_rsi
+    convert: rsi_or_r
+    range: [0.3, 20]
+
+  - id: slab_area
+    sheet_item: Slabs - area (p.2)
+    page: [2]
+    labels: ["slab area"]
+    input_key: building.slab_area
+    combine: sum
+    range: [5, 1000]
+
+  - id: slab_rsi
+    sheet_item: Slabs - effective RSI (p.2)
+    page: [2]
+    labels: ["slab insulation", "slab rsi", "slab effective"]
+    input_key: envelope.rsi_slab_below_grade_unheated
+    combine: area_weighted_rsi
+    convert: rsi_or_r
+    range: [0.3, 20]
+    # The test-house sheet prints N/A for uninsulated slabs. That is not a
+    # zero: RSI 0 would make U infinite, and the soil carries some resistance.
+    # It has to come from the user (or from GBTAC, Q12).
+    na_means_missing: true
+
+  - id: ach50
+    sheet_item: Airtightness (p.2)
+    page: [2]
+    labels: ["airtightness", "air changes", "ach at 50"]
+    input_key: envelope.ach50
+    combine: single
+    range: [0.1, 30]
+
+  - id: ventilation_rate
+    sheet_item: Whole-home ventilation - flow (p.3)
+    page: [3]
+    labels: ["ventilation rate", "hrv flow", "ventilation flow"]
+    input_key: envelope.ventilation_rate
+    combine: single
+    range: [0, 500]
+
+  - id: hrv_efficiency
+    sheet_item: Whole-home ventilation - efficiency (p.3)
+    page: [3]
+    labels: ["heat recovery", "hrv efficiency", "sensible recovery efficiency"]
+    input_key: envelope.hrv_recovery_efficiency
+    combine: single
+    convert: percent_to_fraction
+    range: [0, 0.99]
+
+  - id: heating_system
+    sheet_item: Heating system type (p.2)
+    page: [2]
+    labels: ["space heating system", "heating system type", "furnace type"]
+    input_key: systems.heating_system
+    combine: single
+    convert: keyword
+    keywords:
+      gshp: ["ground source", "ground-source", "geothermal", "earth energy"]
+      ashp: ["heat pump", "air source", "air-source", "mini-split", "mini split"]
+      gas_furnace: ["gas furnace", "natural gas", "furnace", "gas"]
+
+  - id: furnace_afue
+    sheet_item: Heating system rating - AFUE (p.2)
+    page: [2]
+    labels: ["afue"]
+    input_key: systems.furnace_afue
+    combine: single
+    convert: percent_to_fraction
+    range: [0.5, 1.0]
+
+  - id: ashp_cop
+    sheet_item: Heating system rating - HSPF (p.2)
+    page: [2]
+    labels: ["hspf", "heating seasonal performance"]
+    input_key: systems.ashp_cop
+    combine: single
+    convert: hspf_to_cop
+    range: [1, 6]
+
+  - id: dhw_heater
+    sheet_item: Water heater type (p.3)
+    page: [3]
+    labels: ["water heater type", "domestic hot water type"]
+    input_key: systems.dhw_heater
+    combine: single
+    convert: keyword
+    keywords:
+      heat_pump: ["heat pump", "integrated heat pump", "hpwh"]
+      condensing_tankless: ["tankless", "on demand", "on-demand", "instantaneous"]
+      electric_tank: ["electric"]
+      gas_tank: ["gas", "natural gas"]
+
+  - id: dhw_uef
+    sheet_item: Water heater efficiency - EF or UEF (p.3)
+    page: [3]
+    labels: ["water heater ef", "uef", "energy factor"]
+    input_key: systems.dhw_uef
+    combine: single
+    range: [0.3, 4]
+
+  - id: solar_hot_water
+    sheet_item: Solar water heating (p.1)
+    page: [1]
+    labels: ["solar water heating", "solar domestic hot water", "solar hot water"]
+    input_key: roof.solar_thermal_enabled
+    combine: single
+    # 0 GJ printed on the sheet means there is no system.
+    convert: gj_zero_to_false
+
+  # --- reference values: comparison only, never inputs (Table 38) ------------
+  - id: energuide_rating
+    sheet_item: EnerGuide rating (p.1)
+    page: [1]
+    labels: ["energuide rating", "rating of this home"]
+    reference: true
+
+  - id: energuide_energy_use
+    sheet_item: Annual energy use (p.1)
+    page: [1]
+    labels: ["annual energy use", "estimated annual energy", "energy consumption"]
+    reference: true

@@ -1,5 +1,5 @@
 """Run the full engine: resolved inputs + weather -> every module's result."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import pandas as pd
 
@@ -56,3 +56,46 @@ def run(r: ResolvedInputs, weather: pd.DataFrame) -> Results:
         generation=gen,
         balance=balance.compute(r, heat, water, base, gen),
     )
+
+
+@dataclass(frozen=True)
+class SystemOption:
+    """The same house, fitted with one particular heating system (Output 5.3)."""
+
+    system: str
+    energy: heating.SystemEnergy
+    generation: generation.Generation
+    balance: balance.Balance
+
+
+def system_options(r: ResolvedInputs, results: Results) -> dict[str, SystemOption]:
+    """What the house looks like with each heating system in turn.
+
+    Everything upstream of the heating system is the same house: the shape, the
+    heat loss, the solar gains, the hot water and the appliances do not change
+    with what is in the mechanical room. So this reuses the finished run instead
+    of running the engine again, and in particular does not touch the weather or
+    pvlib, which is where the time goes (E4: three options from one run).
+
+    Two things do depend on which system is fitted, and both are recomputed by
+    the modules that own them:
+      - generation, because a ground-source heat pump draws renewable heat from
+        the ground and the other two systems draw none;
+      - balance, because the fuel the heating energy lands on decides the
+        electricity and gas totals.
+    """
+    options = {}
+    for system in results.heating.options:
+        # `selected` is the only field that changes; Heating.energy is a property
+        # that reads options[selected], so the rest follows from it.
+        heat = replace(results.heating, selected=system)
+        gen = generation.compute(
+            r, results.geometry, results.generation.roof_poa, results.dhw, heat
+        )
+        options[system] = SystemOption(
+            system=system,
+            energy=heat.energy,
+            generation=gen,
+            balance=balance.compute(r, heat, results.dhw, results.baseload, gen),
+        )
+    return options

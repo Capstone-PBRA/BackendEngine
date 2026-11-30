@@ -1,0 +1,104 @@
+# Stated limits of the estimate (Outputs 7.2, 7.3).
+#
+# Kept as data, not as text inside a page, because three things have to say the
+# same thing: the Assumptions endpoint (E3), the summary export (E8) and the
+# Streamlit Assumptions page. The wording here is the wording reviewed with the
+# team, so a change is a change to one file.
+#
+# Each entry: id (stable, safe to key off), title (one line), detail (the full
+# statement), kind.
+#   kind: scope      = the tool does not model this at all
+#         accuracy   = it is modelled, and known to be off by roughly this much
+#         provisional = the value or method is a starting point, not settled
+#
+# These are true of every run. Anything that depends on a particular run (a
+# placeholder actually used, how many values are still unreviewed) is counted
+# from that run's resolved snapshot instead, not listed here.
+
+disclaimer: >-
+  This is an early-stage estimate, not an energy certification, an audit or a
+  design document. It is a deterministic annual calculation from a small set of
+  inputs, intended to show whether net zero is plausible and what would move
+  the house towards it.
+
+limits:
+  - id: annual_method
+    title: Annual method only
+    kind: scope
+    detail: >-
+      Heat loss uses heating degree-days at 18 C from the CWEC typical
+      meteorological year. There are no monthly results and no space cooling.
+
+  - id: calgary_only
+    title: Calgary only
+    kind: scope
+    detail: >-
+      Locations must be within 50 km of the Calgary International Airport
+      weather station, which is the only weather file the tool has.
+
+  - id: single_detached_only
+    title: Single-detached houses with a full basement
+    kind: scope
+    detail: >-
+      Other building types and other foundation types are not modelled.
+
+  - id: slab_placeholder
+    title: Basement slab insulation is a placeholder
+    kind: provisional
+    detail: >-
+      The effective RSI of the basement slab, including the soil, is set to 4.0
+      pending a sourced value from GBTAC (Q12). Foundation heat loss and
+      everything downstream of it depend on this number.
+
+  - id: air_leakage_low
+    title: Air leakage and ventilation are under-estimated
+    kind: accuracy
+    detail: >-
+      Against the EnerGuide test house this group comes out about 36 % below
+      its published share. How HOT2000 accounts for heat-recovery ventilation
+      is not yet matched.
+
+  - id: ach50_divisor
+    title: The ACH50 divisor is derived, not published
+    kind: provisional
+    detail: >-
+      Natural air change is ACH50 / 12.7. The divisor is the median implied by
+      2021 EnerGuide Rating System data for Calgary single-detached houses
+      (n = 3,477), not a figure from a standard.
+
+  - id: pv_high
+    title: PV generation is probably about 8 % high
+    kind: accuracy
+    detail: >-
+      Only a 14 % system derate is applied. There is no module temperature
+      model and no separate inverter loss.
+
+  - id: solar_thermal_sizing
+    title: Solar thermal is sized to the whole year's hot water
+    kind: accuracy
+    detail: >-
+      The collector is sized to meet 100 % of annual hot-water demand, which a
+      Calgary winter cannot actually deliver month by month.
+
+  - id: code_values_unverified
+    title: Building-code values are not yet checked
+    kind: provisional
+    detail: >-
+      The NBC 9.36 Climate Zone 7A values used as defaults have not been
+      verified against the code tables, including the edition.
+
+  - id: solar_utilization
+    title: Solar utilization is a starting value
+    kind: provisional
+    detail: >-
+      The share of window solar gain that usefully reduces heating is set to
+      0.6, within a plausible range of 0.5 to 0.9, and has not been calibrated
+      against the test house.
+
+  - id: defaults_unreviewed
+    title: Most defaults are drafted, not confirmed
+    kind: provisional
+    detail: >-
+      Most entries in config/defaults.yaml are still marked review TODO: they
+      are drafted with a source but have not been confirmed by the team or the
+      client. Every value this run used is listed with its own review status.

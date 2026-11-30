@@ -1,0 +1,177 @@
+# The test house as OCR would read it: the EnerGuide homeowner sheet for
+# 55A4E00008, field by field, in the shape D6 stores (api/documents.py).
+#
+# Every reading here is a number printed on that sheet, taken from the page
+# citations in tests/fixtures/test_house.yaml. Confidences are plausible
+# stand-ins for Document Intelligence output, not measurements: what they are
+# for is exercising the 0.80 threshold.
+#
+# `area` is the assembly area the sheet prints beside an RSI or U-value, which
+# is what the area-weighted rules in Table 38 need. Windows deliberately carry
+# no areas, because the sheet gives none: that is the case Table 38 says to
+# flag and weight by count.
+#
+# What the sheet does NOT give, so the gate still asks for it after confirming:
+# location (redacted on this sheet), orientation, and the number of storeys.
+
+- label: Heated floor area above grade
+  value: "153.0 m2"
+  page: 1
+  confidence: 0.96
+- label: Heated floor area below grade
+  value: "133.3 m2"
+  page: 1
+  confidence: 0.95
+
+- label: Main wall area
+  value: "8.4 m2"
+  page: 2
+  confidence: 0.93
+- label: Main wall area
+  value: "10.8 m2"
+  page: 2
+  confidence: 0.93
+- label: Main wall area
+  value: "153.3 m2"
+  page: 2
+  confidence: 0.94
+- label: Main walls - effective RSI
+  value: "RSI 5.00"
+  area: 8.4
+  page: 2
+  confidence: 0.91
+- label: Main walls - effective RSI
+  value: "RSI 5.15"
+  area: 10.8
+  page: 2
+  confidence: 0.92
+- label: Main walls - effective RSI
+  value: "RSI 5.18"
+  area: 153.3
+  page: 2
+  confidence: 0.94
+
+- label: Ceiling area
+  value: "103.8 m2"
+  page: 2
+  confidence: 0.93
+- label: Ceiling area
+  value: "57.5 m2"
+  page: 2
+  confidence: 0.92
+- label: Cathedral ceiling - effective RSI
+  value: "RSI 10.46"
+  area: 103.8
+  page: 2
+  confidence: 0.90
+- label: Cathedral ceiling - effective RSI
+  value: "RSI 10.39"
+  area: 57.5
+  page: 2
+  confidence: 0.90
+
+- label: Total window area
+  value: "26.02 m2"
+  page: 2
+  confidence: 0.92
+# The sheet lists U-values per window without their areas.
+- label: Window U-value
+  value: "1.40 W/m2K"
+  page: 2
+  confidence: 0.88
+- label: Window U-value
+  value: "1.60 W/m2K"
+  page: 2
+  confidence: 0.87
+
+- label: Exterior door area
+  value: "9.24 m2"
+  page: 2
+  confidence: 0.94
+- label: Exterior door U-value
+  value: "3.4 W/m2K"
+  page: 2
+  confidence: 0.89
+- label: Exterior door U-value
+  value: "3.4 W/m2K"
+  page: 2
+  confidence: 0.89
+- label: Exterior door U-value
+  value: "1.0 W/m2K"
+  page: 2
+  confidence: 0.90
+- label: Exterior door U-value
+  value: "1.0 W/m2K"
+  page: 2
+  confidence: 0.90
+
+- label: Foundation wall area
+  value: "138.3 m2"
+  page: 2
+  confidence: 0.91
+- label: Foundation wall effective RSI
+  value: "RSI 4.92"
+  area: 138.3
+  page: 2
+  confidence: 0.86
+
+- label: Slab area
+  value: "133.4 m2"
+  page: 2
+  confidence: 0.92
+# Uninsulated on this sheet. Not a zero: an effective value including the soil
+# has to come from the user or from GBTAC (Q12).
+- label: Slab insulation
+  value: "N/A"
+  page: 2
+  confidence: 0.99
+
+- label: Airtightness
+  value: "0.95 ACH @ 50 Pa"
+  page: 2
+  confidence: 0.95
+
+- label: Whole-home ventilation rate
+  value: "27 L/s"
+  page: 3
+  confidence: 0.93
+- label: Heat recovery efficiency
+  value: "83 %"
+  page: 3
+  confidence: 0.94
+
+- label: Space heating system
+  value: "Air-source heat pump (ductless mini-split), electric furnace backup"
+  page: 2
+  confidence: 0.92
+- label: Heating system rating HSPF
+  value: "9.5 HSPF"
+  page: 2
+  confidence: 0.91
+
+- label: Water heater type
+  value: "Integrated heat pump"
+  page: 3
+  confidence: 0.90
+# The sheet prints EF 0.90. tests/fixtures/test_house.yaml models this heater at
+# COP 2.78 instead, as a documented assumption ("integrated" = heated by the
+# ASHP), because EF 0.90 gives roughly 3,860 kWh against the sheet's ~1,065.
+# OCR reports what is printed; the assumption is not its job to make.
+- label: Water heater EF
+  value: "0.90"
+  page: 3
+  confidence: 0.89
+
+- label: Solar water heating
+  value: "0 GJ"
+  page: 1
+  confidence: 0.97
+
+- label: EnerGuide rating
+  value: "62 GJ/year"
+  page: 1
+  confidence: 0.96
+- label: Estimated annual energy use
+  value: "55 GJ"
+  page: 1
+  confidence: 0.96
