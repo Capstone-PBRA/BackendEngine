@@ -1,0 +1,169 @@
+# Upgrade rules for E6 (UC-07, Output 6.1).
+#
+# Each rule says: when it applies (trigger), what it changes (change), why
+# (reason), and what it costs the householder (trade_off). Nothing here is
+# physics: the engine is re-run with the change applied and the difference is
+# the recommendation's effect.
+#
+# PROVISIONAL (Q6). GBTAC has not yet said what upgrade targets to recommend,
+# so every target below is the NBC 9.36 Climate Zone 7A value already used as a
+# default in config/defaults.yaml. Those are minimum code levels, not
+# best-practice retrofit targets, so a recommendation says "bring this up to
+# code", not "this is as good as it should get". Replace the targets here when
+# Q6 is answered; the rules themselves should not need changing.
+#
+# AT MOST 8 RULES (plan E6): each triggered rule costs one engine run, and the
+# whole request has to stay under 10 s. Two more are drafted and left out for
+# that reason, to be swapped in if the team prefers them:
+#   - door_upgrade (u_door down to 1.60): doors are the smallest envelope
+#     component on the test-house sheet, 7 % of its heat loss.
+#   - more_pv: only applies when the user named an array smaller than the roof
+#     can hold, because a blank array size already fills the usable roof.
+# The basement slab is deliberately absent: there is no sourced target for it
+# while Q12 is open, and its current RSI is itself a placeholder.
+#
+# trigger / when: one input key and one comparison (above, below, equals,
+#   not_equals), tested against the resolved value, so a default counts.
+# when: an extra condition that must also hold, for rules that only make sense
+#   for some houses (an attic has no cathedral ceiling to insulate).
+# load: what part of the energy balance the rule acts on. Two rules with the
+#   same load are tagged as conflicting with each other: they are alternatives,
+#   and their savings do not add up.
+
+provisional: true
+provisional_reason: Q6 - upgrade targets not yet confirmed by GBTAC
+
+rules:
+  - id: air_sealing
+    title: Air-seal the building envelope
+    load: air_leakage
+    trigger: {input: envelope.ach50, above: 2.5}
+    change: {envelope.ach50: 2.5}
+    target_source: NBC 9.36.5 reference-house airtightness (verify edition)
+    reason: >-
+      Air leaking through the envelope has to be heated from outdoor
+      temperature every time it is replaced. Sealing the obvious paths - rim
+      joists, penetrations, attic hatches, window and door perimeters - is
+      usually the cheapest heat-loss reduction available, and it needs no
+      change to the building fabric.
+    trade_off: >-
+      A tighter house needs its ventilation checked: below roughly 2.5 air
+      changes an hour at 50 Pa, mechanical ventilation is doing the work that
+      leaks used to do, and it has to be sized and running. Sealing also needs
+      a blower-door test to confirm, which this estimate cannot do for you.
+
+  - id: attic_insulation
+    title: Top up the attic insulation
+    load: ceiling
+    trigger: {input: envelope.rsi_attic_ceiling, below: 10.43}
+    when: {input: roof.roof_type, equals: pitched_attic}
+    change: {envelope.rsi_attic_ceiling: 10.43}
+    target_source: NBC 9.36.2.6 Table 9.36.2.6.-A, Zone 7A, no HRV (verify edition)
+    reason: >-
+      An accessible attic is the least disruptive place to add insulation:
+      blown material goes on top of what is already there without touching the
+      ceiling below, and the attic is a large flat area, so the heat-loss
+      reduction per dollar is high.
+    trade_off: >-
+      Depth needs eaves ventilation and baffles to stay effective, and the
+      attic hatch and any recessed lights have to be dealt with at the same
+      time or they undo part of the gain.
+
+  - id: cathedral_insulation
+    title: Insulate the cathedral or flat roof
+    load: ceiling
+    trigger: {input: envelope.rsi_cathedral_or_flat_roof, below: 5.02}
+    when: {input: roof.roof_type, not_equals: pitched_attic}
+    change: {envelope.rsi_cathedral_or_flat_roof: 5.02}
+    target_source: NBC 9.36.2.6 Table 9.36.2.6.-A, Zone 7A, no HRV (verify edition)
+    reason: >-
+      A cathedral or flat roof has no attic space to fill, so it loses heat
+      through a thin assembly over the whole floor area. Bringing it up to code
+      level cuts one of the largest single losses in houses built this way.
+    trade_off: >-
+      There is no easy access: insulation goes on above the deck when the roof
+      is next replaced, or below the finished ceiling, which means losing room
+      height. This is work to schedule with a re-roof, not a standalone job.
+
+  - id: wall_insulation
+    title: Add insulation to the above-grade walls
+    load: walls
+    trigger: {input: envelope.rsi_above_grade_wall, below: 3.08}
+    change: {envelope.rsi_above_grade_wall: 3.08}
+    target_source: NBC 9.36.2.6 Table 9.36.2.6.-A, Zone 7A, no HRV (verify edition)
+    reason: >-
+      Walls are the largest opaque surface on most houses. Continuous exterior
+      insulation added behind new cladding also breaks the thermal bridge at
+      every stud, which is why the effective value improves by more than the
+      added material alone suggests.
+    trade_off: >-
+      This is major work: cladding, window and door trim, and flashing all have
+      to be redone, so it is worth doing only when the siding is due for
+      replacement anyway.
+
+  - id: window_upgrade
+    title: Replace the worst windows
+    load: windows
+    trigger: {input: envelope.u_window, above: 1.60}
+    change: {envelope.u_window: 1.60}
+    target_source: NBC 9.36.2.7 Table 9.36.2.7.-A, Zone 7A maximum U (verify edition)
+    reason: >-
+      Windows lose several times as much heat per square metre as the wall
+      around them, and on the test-house sheet they account for over a fifth of
+      total heat loss. Triple glazing with a warm edge spacer also stops the
+      cold draught that single or early double glazing creates beside them.
+    trade_off: >-
+      The most expensive upgrade per unit of heat saved. Lower-solar-gain glass
+      also cuts the free winter heat coming through south-facing windows, so
+      the net benefit is smaller than the U-value alone implies.
+
+  - id: heat_pump
+    title: Replace the gas furnace with an air-source heat pump
+    load: heating
+    trigger: {input: systems.heating_system, equals: gas_furnace}
+    change: {systems.heating_system: ashp}
+    target_source: Phase 0 DP2 - field seasonal COP for Calgary, 2.3
+    reason: >-
+      A furnace turns one unit of gas into slightly less than one unit of heat;
+      a heat pump moves roughly 2.3 units of heat for one unit of electricity.
+      It is also the only change that removes gas from the house's space
+      heating altogether, which is what the electricity-only net-zero view
+      needs.
+    trade_off: >-
+      Seasonal performance in Calgary is well below the rated figure, and a
+      cold-climate unit needs backup for the coldest days. Electricity costs
+      more per kWh than gas here, so a lower energy total does not always mean
+      a lower bill.
+
+  - id: ground_source_heat_pump
+    title: Fit a ground-source heat pump
+    load: heating
+    trigger: {input: systems.heating_system, not_equals: gshp}
+    change: {systems.heating_system: gshp}
+    target_source: Phase 0 - seasonal COP 3.2
+    reason: >-
+      Ground temperature barely moves over the year, so a ground loop keeps the
+      heat pump working at roughly 3.2 units of heat per unit of electricity
+      even in January, when an air-source unit is at its worst. The heat drawn
+      from the ground also counts as on-site renewable generation.
+    trade_off: >-
+      The ground loop dominates the cost and needs land or boreholes, so it is
+      rarely the practical choice on a small lot. It is an alternative to the
+      air-source option above, not an addition to it.
+
+  - id: solar_hot_water
+    title: Add solar hot water
+    load: water_heating
+    trigger: {input: roof.solar_thermal_enabled, equals: false}
+    change: {roof.solar_thermal_enabled: true}
+    target_source: Phase 0 DP1 - collector sized to annual hot-water demand
+    reason: >-
+      A solar collector turns roughly twice as much of the sunlight hitting it
+      into useful energy as a PV module does, so the roof area it occupies does
+      more work, and it offsets water-heating fuel directly.
+    trade_off: >-
+      It takes roof area away from PV, so the electricity-only balance can get
+      slightly worse even as the all-energy balance improves - both figures are
+      reported for exactly this reason. The sizing in this model also assumes
+      the collector meets the whole year's demand, which a Calgary winter
+      cannot actually deliver.

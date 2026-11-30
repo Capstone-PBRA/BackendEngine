@@ -17,7 +17,14 @@ from engine.inputs import HouseInput, Insulation
 DEFAULTS_PATH = Path(__file__).resolve().parents[1] / "config" / "defaults.yaml"
 EARTH_RADIUS_KM = 6371.0
 
-Flag = Literal["user", "standard", "default"]
+#: The five source tags . "standard" and "default" come from
+#: defaults.yaml. The other three say where a supplied value came from: the
+#: user typed it, open data supplied it, or OCR read it off a document.
+Flag = Literal["user", "standard", "default", "retrieved", "document"]
+
+#: The tags a supplied value may carry. A default can never be one of these,
+#: and a supplied value can never be "standard" or "default".
+SUPPLIED_FLAGS = frozenset({"user", "retrieved", "document"})
 
 
 class ResolveError(ValueError):
@@ -30,6 +37,20 @@ class ResolveError(ValueError):
 
 class LocationError(ValueError):
     """The location is too far from any station we have weather for."""
+
+
+@dataclass(frozen=True)
+class Origin:
+    """Where one supplied value came from, when the user did not type it.
+
+    E7 attaches these to OCR values ("document", with the sheet page in
+    `source`); the open-data lookup attaches them to "retrieved" values.
+    A supplied value with no origin is tagged "user", which is what the
+    Streamlit app has always done.
+    """
+
+    flag: Flag
+    source: str
 
 
 @dataclass(frozen=True)
@@ -64,15 +85,30 @@ def load_defaults(path: Path = DEFAULTS_PATH) -> dict:
         return yaml.safe_load(f)
 
 
-def resolve(house: HouseInput, defaults: dict | None = None) -> ResolvedInputs:
+def resolve(
+    house: HouseInput,
+    defaults: dict | None = None,
+    origins: dict[str, Origin] | None = None,
+) -> ResolvedInputs:
     """Give every input field a value, saying where each one came from.
 
-    For each field of each input section: use the user's value if there is one,
-    otherwise the matching entry in defaults.yaml (same section, same name).
-    Then add the weather station details and the fixed constants. Fails if any
-    field ends up with no value at all, listing every such field at once.
+    For each field of each input section: use the supplied value if there is
+    one, otherwise the matching entry in defaults.yaml (same section, same
+    name). Then add the weather station details and the fixed constants. Fails
+    if any field ends up with no value at all, listing every such field at once.
+
+    `origins` tags supplied values that the user did not type, keyed by dotted
+    input key. Left out, every supplied value is tagged "user" and behaviour is
+    unchanged.
     """
     defaults = defaults if defaults is not None else load_defaults()
+    for key, origin in (origins or {}).items():
+        # Checked up front rather than per field, so a bad origin fails the run
+        # instead of quietly mislabelling one row of the Assumptions table.
+        if origin.flag not in SUPPLIED_FLAGS:
+            raise ValueError(
+                f"{key}: origin flag must be one of {sorted(SUPPLIED_FLAGS)}, not {origin.flag!r}"
+            )
     rsi_to_r = defaults["constants"]["rsi_to_r"]["value"]
     out: dict[str, ResolvedValue] = {}
     missing: list[str] = []
@@ -99,10 +135,11 @@ def resolve(house: HouseInput, defaults: dict | None = None) -> ResolvedInputs:
             unit = extra.get("unit") or entry.get("unit", "-")
             user = getattr(model, name)
 
-            # 1. The user entered it.
+            # 1. A value was supplied for it (typed, retrieved or read by OCR).
             if user is not None:
-                value, source = _from_user(user, rsi_to_r)
-                out[key] = ResolvedValue(key, value, unit, "user", source)
+                value, note = _from_user(user, rsi_to_r)
+                flag, source = _supplied(key, note, origins)
+                out[key] = ResolvedValue(key, value, unit, flag, source)
                 continue
             # 2. Optional extras with no default (measured areas, PV size): left out,
             #    and the engine works the value out itself.
@@ -139,12 +176,30 @@ def resolve(house: HouseInput, defaults: dict | None = None) -> ResolvedInputs:
 
 
 def _from_user(user: Any, rsi_to_r: float) -> tuple[Any, str]:
-    """A user-entered value and its source note. Imperial R-values become RSI (R / 5.678)."""
+    """A supplied value, and a note on any conversion ("" when there was none).
+
+    Imperial R-values become RSI (R / 5.678). The note is kept separate from the
+    source text so that an OCR or open-data value keeps its own reference and
+    still records the conversion.
+    """
     if isinstance(user, Insulation):
         if user.rsi is not None:
-            return user.rsi, "user input (RSI)"
-        return user.r / rsi_to_r, f"user input R-{user.r:g}, converted to RSI (R / {rsi_to_r})"
-    return user, "user input"
+            return user.rsi, "given as RSI"
+        return user.r / rsi_to_r, f"R-{user.r:g} converted to RSI (R / {rsi_to_r})"
+    return user, ""
+
+
+def _supplied(key: str, note: str, origins: dict[str, Origin] | None) -> tuple[Flag, str]:
+    """Flag and source text for a value somebody supplied.
+
+    Without an origin this is "user input", which is what a value typed into
+    the form is. An origin overrides it so an OCR or open-data value is never
+    reported as something the user typed.
+    """
+    origin = (origins or {}).get(key)
+    flag: Flag = origin.flag if origin else "user"
+    base = origin.source if origin else "user input"
+    return flag, f"{base}, {note}" if note else base
 
 
 def _station(house: HouseInput, location: dict) -> dict[str, ResolvedValue]:
