@@ -40,7 +40,7 @@ def test_settings_default_to_the_repo_paths():
     s = settings()
     assert s.weather_path.name == "weather.parquet"
     assert s.defaults_path.name == "defaults.yaml"
-    # The dev-user stub only applies while this is true (api/deps.current_user).
+    # Tests run as dev unless PBRA_ENV says otherwise.
     assert s.is_dev
 
 

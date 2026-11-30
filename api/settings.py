@@ -101,15 +101,14 @@ class Settings:
 def settings() -> Settings:
     """Read the environment once per process; every caller shares the result."""
     return Settings(
-        # Anything other than "dev" is treated as a real deployment, which is
-        # what api/deps.py checks before it hands out the stub user.
+        # Anything other than "dev" is treated as a real deployment.
         env=os.environ.get(PREFIX + "ENV", "dev"),
         weather_path=_path("WEATHER_PATH", ROOT / "data" / "clean" / "weather.parquet"),
         defaults_path=_path("DEFAULTS_PATH", ROOT / "config" / "defaults.yaml"),
         limits_path=_path("LIMITS_PATH", ROOT / "config" / "limits.yaml"),
         rules_path=_path("RULES_PATH", ROOT / "config" / "recommendations.yaml"),
         field_map_path=_path("FIELD_MAP_PATH", ROOT / "config" / "document_fields.yaml"),
-        # A label, not a credential: it only applies while is_dev is true, and
-        # it disappears when Entra External ID lands (Q5).
+        # A label, not a credential. There is no login (Q5 decided), so this
+        # one user is every caller, in every environment (api/deps.current_user).
         dev_user_id=os.environ.get(PREFIX + "DEV_USER_ID", "dev-user"),
     )
