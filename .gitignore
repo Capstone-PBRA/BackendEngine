@@ -7,3 +7,6 @@ __pycache__/
 .env
 .env.*
 !.env.example
+# pip install -e . metadata and build output
+*.egg-info/
+build/

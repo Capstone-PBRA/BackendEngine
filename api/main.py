@@ -17,7 +17,7 @@ from fastapi import FastAPI
 from api.assumptions import load_limits
 from api.documents import load_field_map
 from api.recommendations import load_rules
-from api.routes import assessments, documents
+from api.routes import assessments, documents, health
 from api.settings import settings
 from engine.climate import load_weather
 from engine.resolver import load_defaults
@@ -36,7 +36,10 @@ async def lifespan(app: FastAPI):
     # process starting rather than fail one recommendations call.
     app.state.rules, app.state.rules_meta = load_rules(s.rules_path)
     app.state.field_map, app.state.confidence_threshold = load_field_map(s.field_map_path)
+    # Read by GET /health/ready: set last, once everything above has loaded.
+    app.state.ready = True
     yield
+    app.state.ready = False
     # Nothing to release: no connections are opened here. David's skeleton is
     # where the database pool will be closed.
 
@@ -51,6 +54,7 @@ def create_app() -> FastAPI:
         version="0.1.0",
         lifespan=lifespan,
     )
+    app.include_router(health.router)
     app.include_router(assessments.router)
     app.include_router(documents.router)
     return app

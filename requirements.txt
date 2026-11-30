@@ -1,14 +1,4 @@
-streamlit==1.66.1
-pandas==3.1.0
-numpy==2.5.4
-pvlib==0.16.1
-pydantic==2.14.1
-pyyaml==6.0.3
-pytest==9.1.1
-# needed by pandas to read/write data/clean/weather.parquet
-pyarrow==26.0.0
-# API layer (E1 onwards); uvicorn serves it locally and in the container
-fastapi==0.165.0
-uvicorn==0.54.0
-# used by fastapi.testclient, so it is a test dependency, not a runtime one
-httpx==0.29.0
+# Pinned versions live in pyproject.toml. This installs the engine and API as an
+# editable package with every extra (api, Streamlit app, test tools).
+# Run from the repo root:  pip install -r requirements.txt
+-e .[api,app,dev]
