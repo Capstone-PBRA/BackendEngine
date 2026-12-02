@@ -204,10 +204,7 @@ def _supplied(key: str, note: str, origins: dict[str, Origin] | None) -> tuple[F
 
 def _station(house: HouseInput, location: dict) -> dict[str, ResolvedValue]:
     """Nearest station to the user's coordinates, rejected beyond the max distance."""
-    lat, lon = house.location.latitude, house.location.longitude
-    # pick the closest station on the list (only Calgary for now)
-    station = min(location["stations"], key=lambda s: _distance_km(lat, lon, s["latitude"], s["longitude"]))
-    distance = _distance_km(lat, lon, station["latitude"], station["longitude"])
+    station, distance = nearest_station(house.location.latitude, house.location.longitude, location)
     limit = location["max_station_distance_km"]
 
     if distance > limit["value"]:
@@ -227,6 +224,16 @@ def _station(house: HouseInput, location: dict) -> dict[str, ResolvedValue]:
     ]
     # each row is (name, value, unit, flag, source) -> "location.<name>" entries
     return {f"location.{k}": ResolvedValue(f"location.{k}", *rest) for k, *rest in rows}
+
+
+def nearest_station(lat: float, lon: float, location: dict) -> tuple[dict, float]:
+    """The closest weather station on the list (only Calgary for now) and its distance in km.
+
+    `location` is the defaults' location block. Public so the property lookup
+    (api/properties.py) applies the same distance rule before a run does.
+    """
+    station = min(location["stations"], key=lambda s: _distance_km(lat, lon, s["latitude"], s["longitude"]))
+    return station, _distance_km(lat, lon, station["latitude"], station["longitude"])
 
 
 def _distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:

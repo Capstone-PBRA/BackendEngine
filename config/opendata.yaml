@@ -30,6 +30,23 @@ datasets:
 height_match:
   min_overlap: 0.5
 
+# Property lookup (D4): finding the house for an address or a map click.
+lookup:
+  # The building type that counts as a house (bldg_code_desc in the data).
+  house_type: Residential Roof Outline
+  # Address points sit beside the house (median 4 m in Thorncliffe), so the
+  # house is the nearest house outline within this distance.
+  max_building_distance_m: 30
+  # For a map click: the nearest address point within this distance.
+  max_address_distance_m: 30
+  # Address search: how closely the typed words must match an address
+  # (pg_trgm word similarity, 0-1). 0.5 lets "huntfrod cl" find HUNTFORD CL.
+  search_min_similarity: 0.5
+  # Below this length/width the long side (and so the orientation) is unclear.
+  ambiguous_aspect_ratio: 1.15
+  # Outline area / fitted rectangle area below this: L-shapes, wings.
+  irregular_rectangularity: 0.8
+
 # Areas a load can cover: west/south/east/north in degrees (WGS 84).
 # "city" (no box) loads everything.
 default_area: thorncliffe

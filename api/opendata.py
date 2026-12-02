@@ -90,6 +90,16 @@ class Source:
 
 
 @dataclass(frozen=True)
+class LookupSettings:
+    house_type: str
+    max_building_distance_m: float
+    max_address_distance_m: float
+    search_min_similarity: float
+    ambiguous_aspect_ratio: float
+    irregular_rectangularity: float
+
+
+@dataclass(frozen=True)
 class OpenDataConfig:
     portal: str
     addresses: Source
@@ -98,6 +108,7 @@ class OpenDataConfig:
     min_overlap: float
     default_area: str
     areas: dict[str, Area]
+    lookup: LookupSettings
 
     @property
     def sources(self) -> tuple[Source, Source, Source]:
@@ -128,6 +139,7 @@ def load_config(path: Path = CONFIG_PATH) -> OpenDataConfig:
         min_overlap=float(raw["height_match"]["min_overlap"]),
         default_area=raw["default_area"],
         areas=areas,
+        lookup=LookupSettings(**raw["lookup"]),
     )
     config.area(config.default_area)  # fail on a typo here, not at load time
     return config

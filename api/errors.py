@@ -37,6 +37,16 @@ CODES = {
 }
 
 
+class CodedError(StarletteHTTPException):
+    """An HTTP error with its own code, for when the status alone is too vague
+    (503 "open_data_unavailable" rather than "unavailable")."""
+
+    def __init__(self, status_code: int, code: str, message: str, detail: Any = None) -> None:
+        super().__init__(status_code, message)
+        self.code = code
+        self.extra = detail
+
+
 class ErrorBody(BaseModel):
     """The body of every error response."""
 
@@ -61,7 +71,9 @@ def _is_incomplete(detail: Any) -> bool:
 
 async def http_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:
     detail = exc.detail
-    if exc.status_code == 422 and _is_incomplete(detail):
+    if isinstance(exc, CodedError):
+        body = _body(exc.code, exc.detail, exc.extra if exc.extra is not None else exc.detail)
+    elif exc.status_code == 422 and _is_incomplete(detail):
         n = sum(len(detail[k]) for k in ("missing", "unconfirmed", "invalid"))
         body = _body("incomplete_inputs",
                      f"The option can't be run yet: {n} input(s) need attention.", detail)

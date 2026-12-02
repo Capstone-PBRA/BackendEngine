@@ -8,6 +8,7 @@ can change what they get back without touching what is stored.
 Timestamps come back as UTC ISO strings, like the stub's, so responses look the
 same whichever store is behind them.
 """
+import json
 from datetime import datetime, timezone
 from uuid import uuid4
 
@@ -23,6 +24,32 @@ DEFAULT_OPTION_NAME = "Default"
 
 def _iso(ts: datetime) -> str:
     return ts.astimezone(timezone.utc).isoformat()
+
+
+# The property lookup (D4) is kept whole in `lookup`; its address, point and
+# outline are also copied into real columns so they can be queried spatially.
+# Anything shaped differently (older or hand-made dicts) just leaves them empty.
+
+def _address_text(prop: dict) -> str | None:
+    address = prop.get("address")
+    if isinstance(address, dict):
+        return address.get("address")
+    return address if isinstance(address, str) else None
+
+
+def _location(prop: dict):
+    location = prop.get("location")
+    if isinstance(location, dict) and {"latitude", "longitude"} <= location.keys():
+        return func.ST_SetSRID(func.ST_MakePoint(location["longitude"], location["latitude"]), m.WGS84)
+    return None
+
+
+def _footprint(prop: dict):
+    building = prop.get("building")
+    if isinstance(building, dict) and isinstance(building.get("footprint"), dict):
+        shape = json.dumps(building["footprint"])
+        return func.ST_Multi(func.ST_SetSRID(func.ST_GeomFromGeoJSON(shape), m.WGS84))
+    return None
 
 
 def _new_id() -> str:
@@ -285,7 +312,9 @@ class PostgresRepository:
                 id=property_id,
                 project_id=project_id,
                 parcel_id=prop.get("parcel_id"),
-                address=prop.get("address"),
+                address=_address_text(prop),
+                location=_location(prop),
+                footprint=_footprint(prop),
                 lookup=prop,
             ))
         return property_id

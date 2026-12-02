@@ -188,4 +188,8 @@ through the firewall) and run the same command from your laptop.
   77 of 4,661 points fall inside a house outline; the median distance to the nearest one
   is 4 m. Property lookup (D4) must take the nearest house outline, not the one containing
   the point.
+- **Property lookup (D4)** reads only the current load. Its thresholds (30 m reach, the
+  house type, search typo tolerance) are under `lookup:` in `config/opendata.yaml`. A saved
+  property keeps the whole lookup in `properties.lookup`, and its point and outline in
+  `properties.location` / `properties.footprint`.
 - **Size.** The Thorncliffe box is about 15 MB; the whole city would be roughly 1 GB.

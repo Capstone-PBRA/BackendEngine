@@ -83,12 +83,18 @@ class User:
 
 
 @lru_cache(maxsize=1)
-def _postgres_repository():
+def _database_engine():
+    """One connection pool per process, shared by the repository and the open-data lookup."""
     # Imported here so the stub-only setup (tests, local runs) never needs the
     # database libraries or a URL.
     from api.db.engine import make_engine
+    return make_engine(secret("DATABASE_URL").require())
+
+
+@lru_cache(maxsize=1)
+def _postgres_repository():
     from api.db.repository import PostgresRepository
-    return PostgresRepository(make_engine(secret("DATABASE_URL").require()))
+    return PostgresRepository(_database_engine())
 
 
 def repository() -> Repository:
@@ -100,9 +106,33 @@ def repository() -> Repository:
 
 def close_repository() -> None:
     """Close the database connections, if any were opened (app shutdown)."""
-    if _postgres_repository.cache_info().currsize:
-        _postgres_repository().close()
-        _postgres_repository.cache_clear()
+    if _database_engine.cache_info().currsize:
+        _database_engine().dispose()
+    _postgres_repository.cache_clear()
+    _database_engine.cache_clear()
+    _open_data.cache_clear()
+
+
+@lru_cache(maxsize=1)
+def _open_data():
+    from api.opendata import load_config
+    from api.properties import OpenData
+    return OpenData(_database_engine(), load_config())
+
+
+def open_data():
+    """City of Calgary open data (D4), read from PBRA_DATABASE_URL.
+
+    Works whichever store projects use (PBRA_REPOSITORY), because the address
+    and building data only ever live in PostGIS. Without a database URL the
+    property endpoints answer 503 "open_data_unavailable"; so do they when the
+    database has no data loaded (scripts/load_opendata.py), checked per request.
+    """
+    from api.errors import CodedError
+    if not secret("DATABASE_URL").is_set:
+        raise CodedError(503, "open_data_unavailable",
+                         "Address and map lookup need the database (PBRA_DATABASE_URL is not set).")
+    return _open_data()
 
 
 def current_user() -> User:

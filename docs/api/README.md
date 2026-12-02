@@ -30,6 +30,12 @@ interactive docs at `/docs` on any running API.
 1. POST  /v1/projects                         {"name": "12 Example St NW"}
          -> project_id, and options[0]: the default option (its id = the project id)
 
+1b. Find the house (see "Property lookup" below):
+   GET   /v1/properties/search?q=103 huntford  addresses as the user types
+   GET   /v1/properties/lookup?address_id=...  (or ?latitude=&longitude= for a map click)
+         -> outline to draw, measurements, flags, and input rows ready for step 2
+   PUT   /v1/projects/{project_id}/property   {"address_id": ...}  saves it to the project
+
 2. PATCH /v1/options/{option_id}/inputs       {"inputs": {...rows...}}   (see "Inputs" below)
          -> the stored rows + readiness {ready, missing[], unconfirmed[]}
          GET the same path any time to reload the form
@@ -86,6 +92,44 @@ An option's inputs are a set of **rows keyed by dotted name** (`"section.field"`
 - The response's **`readiness`** says what still stops a run, so you can show it before
   the user presses Run.
 
+## Property lookup
+
+Built on City of Calgary open data (addresses, roof outlines, 2023 3D heights), loaded
+into the database by David. Only the area loaded so far can be found (for now a 3 km box
+over Thorncliffe / Huntington Hills).
+
+- **Search** (`q` at least 3 characters) puts addresses starting with what was typed
+  first, then close spellings, so a typo still finds the street. Each result has an
+  `address_id` and its point.
+- **Lookup** takes `address_id` *or* `latitude` + `longitude` (a map click). It finds the
+  house: for an address, the nearest house outline within 30 m (address points sit beside
+  the house, not on it); for a click, the house clicked on, else the nearest one. Pass
+  `building_id` to use another outline instead (the user picked the garage, say).
+- **`building.footprint`** is GeoJSON (WGS 84) to draw on the map.
+- **`measurements`**: footprint area and perimeter, the fitted rectangle (length, width,
+  `aspect_ratio`), `orientation_deg` (the long side nearer the street; 180 = south) and
+  `height_m` (roof above lowest ground, null if the 3D survey doesn't cover it).
+- **`inputs`** are rows with `source: "retrieved"` (latitude, longitude, orientation,
+  aspect ratio) in the same shape as step 2, to merge into the option's inputs. Don't
+  overwrite values the user typed.
+- **`flags`**, each `{code, severity, message}`. Show warnings next to the value:
+
+| `code` | Severity | Meaning |
+|---|---|---|
+| `outside_weather_range` | blocking | More than 50 km from the weather station; PUT refuses it |
+| `no_building` | warning | No house outline within 30 m: ask for size and orientation |
+| `not_a_house` | warning | The chosen outline is a garage, school, ... |
+| `no_height` | warning | Built after the 2023 survey: ask for the number of storeys |
+| `orientation_ambiguous` | warning | Nearly square: the long side (orientation) is uncertain |
+| `irregular_shape` | warning | L-shape or wings: length and width are approximate |
+| `no_address` | info | No address point within 30 m of the clicked building |
+| `includes_eaves` | info | The outline is the roof edge, a little bigger than the walls |
+| `street_faces_short_side` | info | Front is still the long side; results are unaffected |
+| `front_unknown` | info | No address to show the street; results are unaffected |
+
+- **PUT** repeats the lookup on the server and saves it (replacing an earlier one);
+  **GET `/v1/projects/{project_id}/property`** reads it back.
+
 ## Run results
 
 A run's `outputs` are keyed by **Output Spec id**:
@@ -119,6 +163,8 @@ Every error has the same body:
 | 422 | `request_invalid` | Malformed body or parameters | list of `{loc, msg, type}` per field |
 | 422 | `incomplete_inputs` | A run can't be attempted yet | `{missing[], unconfirmed[], invalid[{key, message}]}` |
 | 422 | `unprocessable` | Other rejected input, e.g. unknown input keys | the message |
+| 422 | `property_not_supported` | PUT property with a blocking flag | the blocking flags |
+| 503 | `open_data_unavailable` | Address/map lookup when no open data is loaded | the message |
 | 500 | `internal_error` | A bug on the server | `null` (no internals are ever sent) |
 
 ## The mock
@@ -145,8 +191,8 @@ Try it: `curl -X POST http://localhost:4010/v1/projects -H "Content-Type: applic
 
 - **Document upload / OCR** (D6) is postponed. The document review endpoints exist, but
   nothing creates documents yet, so don't build an upload screen for Dec 4.
-- **Address search and map lookup** (D4) are coming next. They'll add endpoints that fill
-  inputs with `source: "retrieved"`; nothing above will change.
+- **Filling the option from the lookup** (D5, with Ebube): floor area and storeys from the
+  footprint and height. Until then, merge the lookup's `inputs` rows yourself.
 
 ## To agree before freezing
 
