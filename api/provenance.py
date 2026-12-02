@@ -44,7 +44,9 @@ def engine_version() -> str:
     """Short commit id of the running code, or "unknown" if it cannot be told."""
     stamped = os.environ.get(PREFIX + "ENGINE_VERSION")
     if stamped:
-        return stamped
+        # The container is stamped with the full commit id (Dockerfile GIT_SHA);
+        # shorten it so a run records the same form wherever it was made.
+        return stamped[:12]
     sha = _sha_from_git_dir(ROOT / ".git")
     return sha[:12] if sha else UNKNOWN
 

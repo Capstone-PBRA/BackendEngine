@@ -27,5 +27,21 @@ services:
       timeout: 3s
       retries: 20
 
+  # Mock API for the frontend: answers every endpoint in contract/openapi.json
+  # with made-up data of the right shape. Start with:  docker compose up -d mock
+  # then call http://localhost:4010/v1/... exactly as you would the real API.
+  mock:
+    image: stoplight/prism:5
+    # --multiprocess false: Prism's multi-process mode crashes on this image's Node.
+    # fillProperties false: only the properties the contract defines, no invented extras.
+    command: >-
+      mock -h 0.0.0.0 --dynamic --multiprocess false
+      --json-schema-faker-fillProperties false
+      /contract/openapi.json
+    ports:
+      - "4010:4010"
+    volumes:
+      - ./contract:/contract:ro
+
 volumes:
   pgdata:

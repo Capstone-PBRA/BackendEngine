@@ -1,7 +1,7 @@
 """FastAPI dependencies: everything that gets replaced later, one place each.
 
-  - repository(): the in-memory stub now, David's module after D2. Routes
-    depend on this, never on the stub by name, so the swap is one line.
+  - repository(): the in-memory stub or PostgreSQL, chosen by PBRA_REPOSITORY.
+    Routes depend on this, never on a store by name.
   - current_user(): one fixed user. Q5 is decided: there is no login and a
     project is opened by its id, so every caller is the same anonymous user.
   - weather() / defaults(): read off app.state, loaded once in the lifespan.
@@ -9,6 +9,7 @@
     (8 engine calls, E6) well past the 10 s budget.
 """
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Protocol
 
 import pandas as pd
@@ -21,7 +22,7 @@ from api.repository_errors import (  # noqa: F401  (re-exported: routes catch th
     UnknownOption,
     UnknownProject,
 )
-from api.settings import settings
+from api.settings import secret, settings
 
 
 class Repository(Protocol):
@@ -81,9 +82,27 @@ class User:
     id: str
 
 
+@lru_cache(maxsize=1)
+def _postgres_repository():
+    # Imported here so the stub-only setup (tests, local runs) never needs the
+    # database libraries or a URL.
+    from api.db.engine import make_engine
+    from api.db.repository import PostgresRepository
+    return PostgresRepository(make_engine(secret("DATABASE_URL").require()))
+
+
 def repository() -> Repository:
-    # After D2: import David's module here instead. Nothing else changes.
+    """The store chosen by PBRA_REPOSITORY: the in-memory stub, or PostgreSQL (D2)."""
+    if settings().repository == "postgres":
+        return _postgres_repository()
     return repository_stub
+
+
+def close_repository() -> None:
+    """Close the database connections, if any were opened (app shutdown)."""
+    if _postgres_repository.cache_info().currsize:
+        _postgres_repository().close()
+        _postgres_repository.cache_clear()
 
 
 def current_user() -> User:

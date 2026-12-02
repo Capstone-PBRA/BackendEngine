@@ -1,21 +1,28 @@
 """The Repository contract (api/deps.py), checked against every implementation.
 
-Today that is the in-memory stub. The database repository (D2) joins the `repo`
-fixture's params and must pass these same tests, which is what lets it replace
-the stub with no route changes.
+Every test runs twice: against the in-memory stub, and against PostgreSQL
+(api/db/repository.py). Passing the same tests is what lets the database
+replace the stub with no route changes. The Postgres runs are skipped unless
+PBRA_TEST_DATABASE_URL is set (tests/db.py).
 """
+import math
 from datetime import datetime, timedelta
 
 import pytest
 
 from api import repository_stub
+from api.db.repository import PostgresRepository
 from api.repository_errors import OptionNameTaken, UnknownDocument, UnknownOption, UnknownProject
+from tests.db import clean_db, pg_engine  # noqa: F401  (pytest fixtures)
 
 ROW = {"value": 2.5, "unit": "1/h", "source": "user", "source_ref": None}
 
 
-@pytest.fixture(params=["memory"])
+@pytest.fixture(params=["memory", "postgres"])
 def repo(request):
+    if request.param == "postgres":
+        yield PostgresRepository(request.getfixturevalue("clean_db"))
+        return
     repository_stub.reset()
     yield repository_stub
     repository_stub.reset()
@@ -268,3 +275,35 @@ def test_property_is_saved_per_project_and_replaced(repo):
 def test_property_needs_a_known_project(repo):
     with pytest.raises(UnknownProject):
         repo.save_property("0" * 32, {})
+
+
+# --- Postgres only ----------------------------------------------------------------
+
+@pytest.fixture
+def pg_repo(clean_db):  # noqa: F811
+    return PostgresRepository(clean_db)
+
+
+def test_nan_is_refused_with_a_clear_error(pg_repo):
+    # PostgreSQL can't store NaN in JSON; refuse it in Python, before the driver.
+    pid = pg_repo.create_project("House")
+    with pytest.raises(ValueError):
+        save_run(pg_repo, pid, results={"value": math.nan})
+
+
+def test_saving_inputs_again_bumps_the_revision(pg_repo):
+    from sqlalchemy import text
+    pid = pg_repo.create_project("House")
+    pg_repo.save_inputs(pid, {})
+    pg_repo.save_inputs(pid, {"envelope.ach50": ROW})
+    with pg_repo._engine.connect() as conn:
+        assert conn.execute(text("SELECT revision FROM input_sets WHERE option_id = :o"), {"o": pid}).scalar() == 2
+
+
+def test_validation_report_is_also_kept_in_its_own_table(pg_repo):
+    from sqlalchemy import text
+    pid = pg_repo.create_project("Validation")
+    run_id = save_run(pg_repo, pid, results={"status_label": "x", "validation": {"checks": [1, 2]}})
+    with pg_repo._engine.connect() as conn:
+        report = conn.execute(text("SELECT report FROM validation_results WHERE run_id = :r"), {"r": run_id}).scalar()
+    assert report == {"checks": [1, 2]}

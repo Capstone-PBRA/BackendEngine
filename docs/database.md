@@ -152,3 +152,40 @@ alembic downgrade base                        # remove them again
 $env:PBRA_TEST_DATABASE_URL = "postgresql://pbra:pbra@localhost:5433/pbra_test"
 python -m pytest tests/test_migrations.py
 ```
+
+## City of Calgary open data (D3)
+
+`scripts/load_opendata.py` fills the three `opendata_*` tables from the City's portal
+(data.calgary.ca). The datasets and areas are listed in `config/opendata.yaml`:
+
+| Dataset | Portal id | What it gives |
+|---|---|---|
+| Parcel Address | `9zvu-p8uz` | Address points (what search and map clicks find). No parcel id. |
+| Buildings | `uc4c-6kbd` | Current roof outlines and building type (house, garage, commercial, ...). |
+| 3D Buildings – Citywide | `cchr-krqg` | Heights only (Jan 2023 LiDAR); not stored as rows. |
+
+```powershell
+$env:PBRA_DATABASE_URL = "postgresql://pbra:pbra@localhost:5433/pbra"
+alembic upgrade head                            # the tables must exist
+python scripts/load_opendata.py                 # Thorncliffe / Huntington Hills box, ~35 s
+python scripts/load_opendata.py --area city     # the whole city, roughly 5-10 minutes
+```
+
+For Azure, set `PBRA_DATABASE_URL` to the Azure server (guide 02, A4 allows your laptop
+through the firewall) and run the same command from your laptop.
+
+- **All or nothing.** A load runs in one transaction: it inserts new dataset rows,
+  streams the data in, then marks them current and deletes the previous load. If it
+  fails partway, the data from the last good load is still there, unchanged.
+- **Versions.** Each `opendata_datasets` row records the portal's "rows last updated"
+  time as `version`, when it was downloaded, the box (empty = whole city) and the licence.
+- **Heights.** An outline gets `height_m` from the 3D building covering most of it, if
+  that covers at least half its area. Height = highest main roof minus lowest ground
+  (the ridge of a pitched roof, from the bottom of a walk-out). The raw elevations, the
+  3D id and the overlap are kept in `attrs.height`. Outlines built after 2023 have none.
+- **Every building type is kept** (`attrs.bldg_code_desc`), so the lookup can skip garages.
+- **Address points sit beside the house, not inside it.** In the Thorncliffe load only
+  77 of 4,661 points fall inside a house outline; the median distance to the nearest one
+  is 4 m. Property lookup (D4) must take the nearest house outline, not the one containing
+  the point.
+- **Size.** The Thorncliffe box is about 15 MB; the whole city would be roughly 1 GB.

@@ -1,0 +1,46 @@
+# City of Calgary open data loaded into PostGIS by scripts/load_opendata.py (D3).
+#
+# All three datasets come from the City's Socrata portal. Ids, columns and row
+# counts were checked against the portal on 2026-12-02.
+
+portal: https://data.calgary.ca
+
+datasets:
+  # 420,916 address points (lat/long). The portal gives no parcel id, so
+  # opendata_parcel_addresses.parcel_id stays empty.
+  addresses:
+    source_id: 9zvu-p8uz
+    geometry_column: point
+  # 511,586 roof outlines from the City's aerial survey, with a building type
+  # (Residential Roof Outline, Residential Garage, Commercial, ...). Every type
+  # is kept so the property lookup (D4) can skip garages. No height.
+  buildings:
+    source_id: uc4c-6kbd
+    geometry_column: multipolygon
+  # 457,136 LiDAR building models (last updated Jan 2023) with ground and
+  # rooftop elevations. Not stored as its own table: it only supplies height_m
+  # to the building it overlaps (see height_match).
+  buildings_3d:
+    source_id: cchr-krqg
+    geometry_column: polygon
+
+# A 3D building gives its height to the current outline it overlaps most, and
+# only if that overlap covers at least this share of the outline's area.
+# Below it (a new house since 2023, a garage next to a house) height stays empty.
+height_match:
+  min_overlap: 0.5
+
+# Areas a load can cover: west/south/east/north in degrees (WGS 84).
+# "city" (no box) loads everything.
+default_area: thorncliffe
+areas:
+  # 3 km box over Thorncliffe / Huntington Hills (NE/NW), built mostly in the
+  # 1960s-70s like the test house. ~4,700 addresses and ~7,000 buildings.
+  # (The test house's own coordinates are the weather station's, since the
+  # sheet hides the address, so a box there would be airport and industry.)
+  thorncliffe:
+    west: -114.0815
+    south: 51.0865
+    east: -114.0385
+    north: 51.1135
+  city: null

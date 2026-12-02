@@ -91,16 +91,26 @@ class Settings:
     rules_path: Path
     field_map_path: Path
     dev_user_id: str
+    # Where projects and runs are kept: "memory" (the stub, lost on restart;
+    # development and tests) or "postgres" (PBRA_DATABASE_URL).
+    repository: str = "memory"
 
     @property
     def is_dev(self) -> bool:
         return self.env == "dev"
 
 
+REPOSITORIES = ("memory", "postgres")
+
+
 @lru_cache(maxsize=1)
 def settings() -> Settings:
     """Read the environment once per process; every caller shares the result."""
+    repository = os.environ.get(PREFIX + "REPOSITORY", "memory")
+    if repository not in REPOSITORIES:
+        raise ValueError(f"{PREFIX}REPOSITORY must be one of {REPOSITORIES}, not {repository!r}")
     return Settings(
+        repository=repository,
         # Anything other than "dev" is treated as a real deployment.
         env=os.environ.get(PREFIX + "ENV", "dev"),
         weather_path=_path("WEATHER_PATH", ROOT / "data" / "clean" / "weather.parquet"),

@@ -16,6 +16,7 @@ from api import deps, provenance, readiness
 from api import recommendations as recommendations_data
 from api import report as report_data
 from api import validation as validation_data
+from api.errors import IncompleteError
 from api.input_mapping import (
     InvalidInputSources,
     UnknownInputKeys,
@@ -44,7 +45,9 @@ from engine.resolver import LocationError, ResolveError, resolve
 router = APIRouter(prefix="/v1", tags=["assessments"])
 
 # One 422 body for every reason a run cannot be attempted (api/schemas.py).
-INCOMPLETE = {status.HTTP_422_UNPROCESSABLE_CONTENT: {"model": IncompleteInputs}}
+# The 422 body is the common error format (api/errors.py) with IncompleteInputs
+# as its `detail`; documented that way so the contract matches the response.
+INCOMPLETE = {status.HTTP_422_UNPROCESSABLE_CONTENT: {"model": IncompleteError}}
 
 
 def _incomplete(**kwargs) -> HTTPException:

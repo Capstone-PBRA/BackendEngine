@@ -45,3 +45,8 @@ jobs:
 
       - name: Run tests
         run: python -m pytest -q -p no:warnings
+
+      # The frontend builds against contract/openapi.json: fail if an endpoint
+      # changed and the contract wasn't re-exported (python scripts/export_openapi.py).
+      - name: API contract is up to date
+        run: python scripts/export_openapi.py --check

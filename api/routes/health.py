@@ -16,7 +16,7 @@ def health() -> dict:
     return {"status": "ok"}
 
 
-@router.get("/health/ready")
+@router.get("/health/ready", responses={503: {"description": "Still loading weather and config"}})
 def ready(request: Request, response: Response) -> dict:
     if getattr(request.app.state, "ready", False):
         return {"status": "ready"}

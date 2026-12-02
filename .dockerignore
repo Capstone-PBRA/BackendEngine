@@ -1,0 +1,24 @@
+# Keep the build context small and secret-free: the Dockerfile copies what it
+# needs by name, and nothing below should ever reach the image.
+.git
+.github
+.venv
+.claude
+.streamlit
+.pytest_cache
+**/__pycache__
+**/*.pyc
+*.egg-info
+build
+
+# credentials and local data
+.env
+.env.*
+!.env.example
+*.dump
+
+# not part of the API
+app
+docs
+contract
+data/raw
