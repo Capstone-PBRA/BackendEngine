@@ -282,8 +282,8 @@ Try another slab value with `--slab-rsi`, e.g. `python scripts/validate.py --sla
 python -m pytest -q
 ```
 
-Expect about 498 passed and 69 skipped. The skipped ones are the database tests, which
-run once a test database is set (see [docs/database.md](docs/database.md): about 562
+Expect about 520 passed and 72 skipped. The skipped ones are the database tests, which
+run once a test database is set (see [docs/database.md](docs/database.md): about 587
 passed then), and the 5 EnerGuide sheet checks, which wait on the slab RSI.
 
 **Run the API**

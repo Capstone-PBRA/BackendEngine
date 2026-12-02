@@ -61,6 +61,18 @@ class SaveInputs(_Model):
     inputs: dict[str, InputRow]
 
 
+class Flag(_Model):
+    """Something missing or doubtful about a value.
+
+    severity: "blocking" (can't go ahead), "warning" (check or enter this value
+    yourself) or "info" (how a value was worked out).
+    """
+
+    code: str = Field(examples=["no_height"])
+    severity: Literal["blocking", "warning", "info"]
+    message: str
+
+
 class Readiness(_Model):
     """What stops this option being run (E2), so the front end can show it before Run."""
 
@@ -76,6 +88,9 @@ class InputsOut(_Model):
     # The rows exactly as stored (InputRow's fields, plus anything OCR review added).
     inputs: dict[str, dict[str, Any]]
     readiness: Readiness
+    # Checks that don't stop a run, e.g. a floor area far from what the
+    # property's outline suggests (D5). Empty when there's nothing to say.
+    warnings: list[Flag] = []
 
 
 class InputField(_Model):

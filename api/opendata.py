@@ -100,6 +100,14 @@ class LookupSettings:
 
 
 @dataclass(frozen=True)
+class EstimateSettings:
+    eave_overhang_m: float
+    storeys_unclear_margin: float
+    floor_area_ratio_low: float
+    floor_area_ratio_high: float
+
+
+@dataclass(frozen=True)
 class OpenDataConfig:
     portal: str
     addresses: Source
@@ -109,6 +117,7 @@ class OpenDataConfig:
     default_area: str
     areas: dict[str, Area]
     lookup: LookupSettings
+    estimates: EstimateSettings
 
     @property
     def sources(self) -> tuple[Source, Source, Source]:
@@ -140,6 +149,7 @@ def load_config(path: Path = CONFIG_PATH) -> OpenDataConfig:
         default_area=raw["default_area"],
         areas=areas,
         lookup=LookupSettings(**raw["lookup"]),
+        estimates=EstimateSettings(**raw["estimates"]),
     )
     config.area(config.default_area)  # fail on a typo here, not at load time
     return config

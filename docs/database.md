@@ -192,4 +192,8 @@ through the firewall) and run the same command from your laptop.
   house type, search typo tolerance) are under `lookup:` in `config/opendata.yaml`. A saved
   property keeps the whole lookup in `properties.lookup`, and its point and outline in
   `properties.location` / `properties.footprint`.
+- **Filling inputs (D5)** uses `estimates:` in `config/opendata.yaml`: the eave
+  allowance (0.5 m per side, provisional), when a storey estimate counts as unclear, and
+  the 0.8-1.25 floor-area check. The storey height, basement height and roof pitch are
+  the option's own if set, else the defaults, so the estimate matches the run.
 - **Size.** The Thorncliffe box is about 15 MB; the whole city would be roughly 1 GB.

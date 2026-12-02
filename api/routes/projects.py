@@ -11,6 +11,7 @@ from api import deps, readiness
 from api.errors import ErrorBody
 from api.input_fields import catalogue
 from api.input_mapping import is_input_key
+from api.property_inputs import floor_area_warnings
 from api.project_schemas import (
     CreateOption,
     CreateProject,
@@ -47,15 +48,22 @@ def _option_or_404(repo: deps.Repository, option_id: str) -> dict:
     return option
 
 
-def _inputs_out(option_id: str, stored: dict | None) -> InputsOut:
+def inputs_out(repo: deps.Repository, option: dict, defaults: dict) -> InputsOut:
+    """The option's stored inputs, what stops a run, and checks against its property."""
+    option_id = option["option_id"]
+    stored = repo.get_inputs(option_id)
     rows = stored or {}
     ready = readiness.check(rows)
+    saved_property = repo.get_property(option["project_id"]) if rows else None
+    warnings = floor_area_warnings(rows, saved_property["lookup"], defaults,
+                                   deps.opendata_config().estimates) if saved_property else []
     return InputsOut(
         option_id=option_id,
         saved=stored is not None,
         # A row stored as a bare value (older data) is shown in the row shape.
         inputs={key: row if isinstance(row, dict) else {"value": row} for key, row in rows.items()},
         readiness=Readiness(ready=ready.ok, missing=ready.missing, unconfirmed=ready.unconfirmed),
+        warnings=warnings,
     )
 
 
@@ -137,9 +145,9 @@ def get_inputs(
     option_id: str,
     repo: deps.Repository = Depends(deps.repository),
     user: deps.User = Depends(deps.current_user),
+    defaults: dict = Depends(deps.defaults),
 ) -> InputsOut:
-    _option_or_404(repo, option_id)
-    return _inputs_out(option_id, repo.get_inputs(option_id))
+    return inputs_out(repo, _option_or_404(repo, option_id), defaults)
 
 
 @router.patch(
@@ -153,18 +161,19 @@ def save_inputs(
     body: SaveInputs,
     repo: deps.Repository = Depends(deps.repository),
     user: deps.User = Depends(deps.current_user),
+    defaults: dict = Depends(deps.defaults),
 ) -> InputsOut:
     """Replace the stored set with the one sent; keys left out are cleared.
 
     Unknown keys are refused, all at once, rather than stored: a misspelt key
     would otherwise sit unused while the run quietly took the default.
     """
-    _option_or_404(repo, option_id)
+    option = _option_or_404(repo, option_id)
     unknown = sorted(key for key in body.inputs if not is_input_key(key))
     if unknown:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"not input keys: {', '.join(unknown)}")
     repo.save_inputs(option_id, {key: _stored_row(row) for key, row in body.inputs.items()})
-    return _inputs_out(option_id, repo.get_inputs(option_id))
+    return inputs_out(repo, option, defaults)
 
 
 @router.get("/options/{option_id}/runs", response_model=RunsOut, responses=NOT_FOUND,

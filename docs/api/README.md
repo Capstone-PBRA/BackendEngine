@@ -35,6 +35,9 @@ interactive docs at `/docs` on any running API.
    GET   /v1/properties/lookup?address_id=...  (or ?latitude=&longitude= for a map click)
          -> outline to draw, measurements, flags, and input rows ready for step 2
    PUT   /v1/projects/{project_id}/property   {"address_id": ...}  saves it to the project
+   POST  /v1/options/{option_id}/inputs/from-property   fills the option's inputs from it
+         -> location, orientation, aspect ratio, and estimated storeys and floor area;
+            the user then only needs the building type (and anything they know better)
 
 2. PATCH /v1/options/{option_id}/inputs       {"inputs": {...rows...}}   (see "Inputs" below)
          -> the stored rows + readiness {ready, missing[], unconfirmed[]}
@@ -130,6 +133,25 @@ over Thorncliffe / Huntington Hills).
 - **PUT** repeats the lookup on the server and saves it (replacing an earlier one);
   **GET `/v1/projects/{project_id}/property`** reads it back.
 
+**Filling an option** (`POST /v1/options/{option_id}/inputs/from-property`, no body)
+writes these rows, all with `source: "retrieved"`:
+
+| Key | From |
+|---|---|
+| `location.latitude`, `location.longitude` | the house outline's centre |
+| `building.orientation_deg`, `building.aspect_ratio` | the fitted rectangle |
+| `building.floors` | the height, less the basement above ground and the roof, / storey height |
+| `building.floor_area_m2` | outline less 0.5 m of eaves per side, x (storeys + basement) |
+
+- A value the user typed or a document gave is **never replaced**; it's listed in
+  `kept`. Older retrieved values are replaced, so call it again after re-picking.
+- The response has the full inputs (as `GET .../inputs`), `applied`, `kept`, and
+  `flags`: the property's flags plus `storeys_estimated`, `floor_area_estimated` (info)
+  and `storeys_unclear` (warning: a split-level or walk-out; ask the user).
+- 409 `no_property` if the project has no saved property.
+- **`warnings`** on every inputs response: `floor_area_mismatch` when a floor area the
+  user typed is outside 0.8-1.25 x what the outline suggests. It doesn't stop a run.
+
 ## Run results
 
 A run's `outputs` are keyed by **Output Spec id**:
@@ -164,6 +186,7 @@ Every error has the same body:
 | 422 | `incomplete_inputs` | A run can't be attempted yet | `{missing[], unconfirmed[], invalid[{key, message}]}` |
 | 422 | `unprocessable` | Other rejected input, e.g. unknown input keys | the message |
 | 422 | `property_not_supported` | PUT property with a blocking flag | the blocking flags |
+| 409 | `no_property` | Fill inputs from a property before saving one | the message |
 | 503 | `open_data_unavailable` | Address/map lookup when no open data is loaded | the message |
 | 500 | `internal_error` | A bug on the server | `null` (no internals are ever sent) |
 
@@ -191,8 +214,6 @@ Try it: `curl -X POST http://localhost:4010/v1/projects -H "Content-Type: applic
 
 - **Document upload / OCR** (D6) is postponed. The document review endpoints exist, but
   nothing creates documents yet, so don't build an upload screen for Dec 4.
-- **Filling the option from the lookup** (D5, with Ebube): floor area and storeys from the
-  footprint and height. Until then, merge the lookup's `inputs` rows yourself.
 
 ## To agree before freezing
 

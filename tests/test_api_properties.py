@@ -282,3 +282,69 @@ def test_postgres_repository_keeps_the_geometry(loaded, client):
     assert row["address"] == "103 TEST CL NE"
     assert (row["loc"], row["fp"]) == ("ST_Point", "ST_MultiPolygon")
     assert row["area"] == pytest.approx(found["measurements"]["footprint_area_m2"], rel=0.01)
+
+
+# --- filling an option from its property (D5) --------------------------------------
+
+def project_with_property(client, query="103 test"):
+    pid = new_project(client)
+    assert client.put(f"/v1/projects/{pid}/property", json={"address_id": address_id(client, query)}).status_code == 200
+    return pid
+
+
+def test_fill_inputs_then_run(loaded, client):
+    pid = project_with_property(client)
+    r = client.post(f"/v1/options/{pid}/inputs/from-property")
+    assert r.status_code == 200
+    body = r.json()
+    assert set(body["applied"]) == {"location.latitude", "location.longitude", "building.orientation_deg",
+                                    "building.aspect_ratio", "building.floors", "building.floor_area_m2"}
+    assert body["kept"] == []
+    inputs = body["inputs"]["inputs"]
+    # 6.2 m high, 11.1 m wide: (6.2 - 0.6 - 2.78) / 2.7 = 1.04 storeys.
+    assert inputs["building.floors"]["value"] == 1
+    lookup = client.get(f"/v1/projects/{pid}/property").json()["lookup"]["measurements"]
+    footprint = lookup["footprint_area_m2"] * (lookup["length_m"] - 1) * (lookup["width_m"] - 1) / (
+        lookup["length_m"] * lookup["width_m"])
+    assert inputs["building.floor_area_m2"]["value"] == pytest.approx(footprint * 2, abs=0.1)
+    assert all(row["source"] == "retrieved" and "confirmed" not in row for row in inputs.values())
+    assert {"storeys_estimated", "floor_area_estimated"} <= codes(body)
+    # Only the building type is left to the user.
+    assert body["inputs"]["readiness"]["missing"] == ["building.building_type"]
+
+    rows = {**inputs, "building.building_type": {"value": "single_detached"}}
+    assert client.patch(f"/v1/options/{pid}/inputs", json={"inputs": rows}).json()["readiness"]["ready"]
+    run = client.post(f"/v1/options/{pid}/runs")
+    assert run.status_code == 201, run.text
+
+
+def test_fill_keeps_typed_values(loaded, client):
+    pid = project_with_property(client)
+    client.patch(f"/v1/options/{pid}/inputs", json={"inputs": {"building.floors": {"value": 2}}})
+    body = client.post(f"/v1/options/{pid}/inputs/from-property").json()
+    assert body["kept"] == ["building.floors"]
+    inputs = body["inputs"]["inputs"]
+    assert inputs["building.floors"] == {"value": 2, "unit": "-", "source": "user", "source_ref": None}
+    # The area estimate follows the typed storeys: footprint x (2 + basement).
+    one_storey = client.post(f"/v1/options/{project_with_property(client)}/inputs/from-property").json()
+    assert inputs["building.floor_area_m2"]["value"] == pytest.approx(
+        one_storey["inputs"]["inputs"]["building.floor_area_m2"]["value"] * 3 / 2, abs=0.2)
+
+
+def test_typed_floor_area_far_from_the_outline_is_warned(loaded, client):
+    pid = project_with_property(client)
+    client.post(f"/v1/options/{pid}/inputs/from-property")
+    rows = client.get(f"/v1/options/{pid}/inputs").json()["inputs"]
+    assert client.get(f"/v1/options/{pid}/inputs").json()["warnings"] == []
+
+    rows["building.floor_area_m2"] = {"value": 600, "unit": "m2", "source": "user"}
+    patched = client.patch(f"/v1/options/{pid}/inputs", json={"inputs": rows}).json()
+    assert [w["code"] for w in patched["warnings"]] == ["floor_area_mismatch"]
+    assert client.get(f"/v1/options/{pid}/inputs").json()["warnings"] == patched["warnings"]
+
+
+def test_fill_needs_a_property_and_a_known_option(client):
+    pid = new_project(client)
+    r = client.post(f"/v1/options/{pid}/inputs/from-property")
+    assert r.status_code == 409 and r.json()["code"] == "no_property"
+    assert client.post(f"/v1/options/{'0' * 32}/inputs/from-property").status_code == 404

@@ -114,10 +114,16 @@ def close_repository() -> None:
 
 
 @lru_cache(maxsize=1)
-def _open_data():
+def opendata_config():
+    """config/opendata.yaml: datasets, lookup thresholds, D5 estimate settings. Read once."""
     from api.opendata import load_config
+    return load_config()
+
+
+@lru_cache(maxsize=1)
+def _open_data():
     from api.properties import OpenData
-    return OpenData(_database_engine(), load_config())
+    return OpenData(_database_engine(), opendata_config())
 
 
 def open_data():

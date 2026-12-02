@@ -1083,6 +1083,79 @@
         }
       }
     },
+    "/v1/options/{option_id}/inputs/from-property": {
+      "post": {
+        "tags": [
+          "properties"
+        ],
+        "summary": "Fill an option's inputs from its project's property (never overwrites typed values)",
+        "description": "Location, orientation and aspect ratio from the lookup, plus storeys (from the\nheight) and floor area (footprint less eaves, times storeys plus basement) as\nestimates. All are written as source \"retrieved\"; a value the user typed or a\ndocument gave is kept and listed in `kept`. Safe to call again after the\nproperty is re-picked: older retrieved values are replaced.",
+        "operationId": "fill_inputs_from_property_v1_options__option_id__inputs_from_property_post",
+        "parameters": [
+          {
+            "name": "option_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Option Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropertyInputsOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown address, building or project, or nothing near the clicked point",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request, or the option can't be run yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The option's project has no saved property yet (no_property)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/runs/{run_id}": {
       "get": {
         "tags": [
@@ -2536,7 +2609,7 @@
           "message"
         ],
         "title": "Flag",
-        "description": "Something missing or doubtful about a looked-up value.\n\nseverity: \"blocking\" (the property can't be saved), \"warning\" (check or\nenter this value yourself) or \"info\" (how a value was worked out)."
+        "description": "Something missing or doubtful about a value.\n\nseverity: \"blocking\" (can't go ahead), \"warning\" (check or enter this value\nyourself) or \"info\" (how a value was worked out)."
       },
       "Generation": {
         "properties": {
@@ -2957,6 +3030,14 @@
           },
           "readiness": {
             "$ref": "#/components/schemas/Readiness"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/Flag"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -3334,6 +3415,44 @@
           "options"
         ],
         "title": "ProjectOut"
+      },
+      "PropertyInputsOut": {
+        "properties": {
+          "inputs": {
+            "$ref": "#/components/schemas/InputsOut"
+          },
+          "applied": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Applied"
+          },
+          "kept": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Kept"
+          },
+          "flags": {
+            "items": {
+              "$ref": "#/components/schemas/Flag"
+            },
+            "type": "array",
+            "title": "Flags"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "inputs",
+          "applied",
+          "kept",
+          "flags"
+        ],
+        "title": "PropertyInputsOut",
+        "description": "The option's inputs after filling them from the project's property (D5)."
       },
       "PropertyLookup": {
         "properties": {

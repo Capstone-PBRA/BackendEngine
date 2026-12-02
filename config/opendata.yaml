@@ -47,6 +47,18 @@ lookup:
   # Outline area / fitted rectangle area below this: L-shapes, wings.
   irregular_rectangularity: 0.8
 
+# Filling an option's inputs from its property (D5).
+estimates:
+  # PROVISIONAL (review with Ebube / GBTAC): roof outlines include the eaves, so
+  # the wall footprint is the fitted rectangle pulled in by this much per side.
+  eave_overhang_m: 0.5
+  # A storey estimate whose fractional part is within this of .5 (e.g. 1.4 or
+  # 1.6 storeys) is flagged as unclear: a split-level, a walk-out, a steep roof.
+  storeys_unclear_margin: 0.15
+  # A typed floor area outside this share of the outline-based estimate is a warning.
+  floor_area_ratio_low: 0.8
+  floor_area_ratio_high: 1.25
+
 # Areas a load can cover: west/south/east/north in degrees (WGS 84).
 # "city" (no box) loads everything.
 default_area: thorncliffe

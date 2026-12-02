@@ -3,7 +3,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from api.project_schemas import InputRow
+from api.project_schemas import Flag, InputRow, InputsOut
 
 
 class _Model(BaseModel):
@@ -20,18 +20,6 @@ class AddressMatch(_Model):
 class SearchOut(_Model):
     query: str
     results: list[AddressMatch]
-
-
-class Flag(_Model):
-    """Something missing or doubtful about a looked-up value.
-
-    severity: "blocking" (the property can't be saved), "warning" (check or
-    enter this value yourself) or "info" (how a value was worked out).
-    """
-
-    code: str = Field(examples=["no_height"])
-    severity: Literal["blocking", "warning", "info"]
-    message: str
 
 
 class BuildingOut(_Model):
@@ -97,6 +85,18 @@ class PropertySelector(_Model):
         if by_point == (self.address_id is not None):
             raise ValueError("give either address_id, or latitude and longitude")
         return self
+
+
+class PropertyInputsOut(_Model):
+    """The option's inputs after filling them from the project's property (D5)."""
+
+    inputs: InputsOut
+    # Keys written from the property (new, or replacing an older retrieved value).
+    applied: list[str]
+    # Keys left alone because the user typed them or a document gave them.
+    kept: list[str]
+    # The property's flags plus how floors and floor area were estimated.
+    flags: list[Flag]
 
 
 class SavedProperty(_Model):

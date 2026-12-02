@@ -12,7 +12,9 @@ from pydantic import ValidationError
 from api import deps
 from api.errors import CodedError, ErrorBody
 from api.properties import LookupNotFound, OpenData, OpenDataUnavailable, is_blocking
-from api.property_schemas import PropertyLookup, PropertySelector, SavedProperty, SearchOut
+from api.property_inputs import fill
+from api.property_schemas import PropertyInputsOut, PropertyLookup, PropertySelector, SavedProperty, SearchOut
+from api.routes.projects import inputs_out
 
 router = APIRouter(prefix="/v1", tags=["properties"])
 
@@ -105,3 +107,33 @@ def get_property(project_id: str, repo: deps.Repository = Depends(deps.repositor
                   else f"project {project_id} has no property yet")
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail)
     return SavedProperty(**saved)
+
+
+NO_PROPERTY = {409: {"model": ErrorBody, "description": "The option's project has no saved property yet (no_property)"}}
+
+
+@router.post("/options/{option_id}/inputs/from-property", response_model=PropertyInputsOut,
+             responses={**NOT_FOUND, **NO_PROPERTY},
+             summary="Fill an option's inputs from its project's property (never overwrites typed values)")
+def fill_inputs_from_property(
+    option_id: str,
+    repo: deps.Repository = Depends(deps.repository),
+    defaults: dict = Depends(deps.defaults),
+) -> PropertyInputsOut:
+    """Location, orientation and aspect ratio from the lookup, plus storeys (from the
+    height) and floor area (footprint less eaves, times storeys plus basement) as
+    estimates. All are written as source "retrieved"; a value the user typed or a
+    document gave is kept and listed in `kept`. Safe to call again after the
+    property is re-picked: older retrieved values are replaced.
+    """
+    option = repo.get_option(option_id)
+    if option is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"no option {option_id}")
+    saved = repo.get_property(option["project_id"])
+    if saved is None:
+        raise CodedError(status.HTTP_409_CONFLICT, "no_property",
+                         "This project has no property yet: save one with PUT /v1/projects/{project_id}/property.")
+    filled = fill(saved["lookup"], repo.get_inputs(option_id), defaults, deps.opendata_config().estimates)
+    repo.save_inputs(option_id, filled.rows)
+    return PropertyInputsOut(inputs=inputs_out(repo, option, defaults), applied=filled.applied,
+                             kept=filled.kept, flags=filled.flags)
