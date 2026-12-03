@@ -1,5 +1,6 @@
 # PBRA: net-zero energy estimate for Calgary homes
 
+TODO: Needs to be rewritten
 PBRA estimates how close a single-detached house in Calgary is to **net zero**:
 how much energy it uses in a year, how much its roof could generate, and the
 difference between the two.
@@ -9,8 +10,8 @@ direction it faces). Everything else has a documented default that you can
 override. The result tells you:
 
 - **how far the house is from net zero**, as one bar and a headline such as
-  "52 % away from net zero", with a label: *Net zero*, *Within model uncertainty*
-  or *Not net zero*
+  "52 % away from net zero", with a label: _Net zero_, _Within model uncertainty_
+  or _Not net zero_
 - the **net-zero balance** behind it, as a signed number (**+** surplus, **−** shortfall)
 - energy **consumption** by fuel (electricity and gas, in kWh and GJ)
 - **generation** from solar PV, solar hot water and a ground-source heat pump
@@ -35,6 +36,7 @@ run from the project folder.
 ```bash
 py -3.12 -m venv .venv
 ```
+
 ```bash
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
@@ -70,22 +72,22 @@ If that port is busy, add `--server.port 8502`.
 
 ## Using the app
 
-| Page | What you do there |
-| --- | --- |
-| **Overview** | A short introduction. **Try the test house** opens Inputs with a real, already-evaluated house filled in. |
-| **Inputs** | Fill in the five required fields, then press **Run estimate**. Open any of the five sections (Building, Envelope, Systems, Roof & generation, Operating conditions) to change a default. Every empty box shows the default it will use; the **?** next to a field gives its source. Insulation can be entered as metric **RSI** or imperial **R**. |
-| **Results** | Two tabs. **Summary** (for everyone): one bar showing how far the house is from net zero, its status label, energy used and generated, and its largest heat loss. **Details** (for technical users): the net-zero balance in two views (below), consumption and generation, the heat-loss chart and the heating-system comparison. |
-| **Assumptions** | A table of every value the run used, tagged **user** (you entered it), **standard** (from a published standard or dataset) or **default** (a project choice). Placeholders are highlighted red and values still to be reviewed amber. Below it: the tool's stated limits. |
-| **Compare** | Pin a run as the **baseline**, change an input and run again. You see both net-zero bars side by side and how many percentage points closer (or further) the house got, which inputs changed, and every figure with a chip saying **Better by …** (green) or **Worse by …** (red). "Better" follows the meaning, not the sign: more generation is better, more heat loss is worse. |
+| Page            | What you do there                                                                                                                                                                                                                                                                                                                                                                  |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Overview**    | A short introduction. **Try the test house** opens Inputs with a real, already-evaluated house filled in.                                                                                                                                                                                                                                                                          |
+| **Inputs**      | Fill in the five required fields, then press **Run estimate**. Open any of the five sections (Building, Envelope, Systems, Roof & generation, Operating conditions) to change a default. Every empty box shows the default it will use; the **?** next to a field gives its source. Insulation can be entered as metric **RSI** or imperial **R**.                                 |
+| **Results**     | Two tabs. **Summary** (for everyone): one bar showing how far the house is from net zero, its status label, energy used and generated, and its largest heat loss. **Details** (for technical users): the net-zero balance in two views (below), consumption and generation, the heat-loss chart and the heating-system comparison.                                                 |
+| **Assumptions** | A table of every value the run used, tagged **user** (you entered it), **standard** (from a published standard or dataset) or **default** (a project choice). Placeholders are highlighted red and values still to be reviewed amber. Below it: the tool's stated limits.                                                                                                          |
+| **Compare**     | Pin a run as the **baseline**, change an input and run again. You see both net-zero bars side by side and how many percentage points closer (or further) the house got, which inputs changed, and every figure with a chip saying **Better by …** (green) or **Worse by …** (red). "Better" follows the meaning, not the sign: more generation is better, more heat loss is worse. |
 
 **The five required fields**
 
-| Field | Meaning |
-| --- | --- |
+| Field               | Meaning                                                                                            |
+| ------------------- | -------------------------------------------------------------------------------------------------- |
 | Latitude, longitude | Where the house is. Must be within **50 km** of the Calgary International Airport weather station. |
-| Heated floor area | Total heated area in m², **including the basement**. |
-| Floors above grade | Storeys above the ground (the basement is added automatically). |
-| Front faces | Direction of the front wall in degrees: 0 = north, 90 = east, 180 = south, 270 = west. |
+| Heated floor area   | Total heated area in m², **including the basement**.                                               |
+| Floors above grade  | Storeys above the ground (the basement is added automatically).                                    |
+| Front faces         | Direction of the front wall in degrees: 0 = north, 90 = east, 180 = south, 270 = west.             |
 
 **The two net-zero views**
 
@@ -97,11 +99,11 @@ If that port is busy, add `--server.port 8502`.
 
 **The status label**
 
-| Label | Rule |
-| --- | --- |
-| Net zero | generation ≥ consumption |
+| Label                    | Rule                                |
+| ------------------------ | ----------------------------------- |
+| Net zero                 | generation ≥ consumption            |
 | Within model uncertainty | shortfall ≤ **20 %** of consumption |
-| Not net zero | larger shortfall |
+| Not net zero             | larger shortfall                    |
 
 The 20 % is the engine's validation tolerance against EnerGuide (see
 [Validation](#validation)): a smaller gap can't be told apart from zero with this tool.
@@ -129,6 +131,7 @@ order:
    - **ventilation:** 1.2 × airflow (L/s) × (1 − heat-recovery efficiency)
 
    Annual loss of each part = its total (W/K) × HDD18 × 24 ÷ 1,000 kWh.
+
 4. **Solar gains.** Sunshine through the windows, worked out with
    [pvlib](https://pvlib-python.readthedocs.io/) for each wall direction, over the whole year.
 5. **Heating demand** = heat loss − η × solar gains, where η = 0.6 is the share of
@@ -166,27 +169,27 @@ the yaml (keep the source line up to date) and restart the app.
 
 Key defaults:
 
-| What | Default | Source |
-| --- | --- | --- |
-| Envelope (walls, ceiling, basement, windows, doors) | NBC 9.36 prescriptive values, climate zone 7A | National Building Code (**not yet checked** against the code tables) |
-| Airtightness | ACH50 2.5 | NBC reference house (to check) |
-| ACH50 → natural air changes | ÷ 12.7 | Derived from 3,477 Calgary EnerGuide evaluations (see [Data](#data-sources)) |
-| Indoor setpoint, occupants, hot water, baseload | 21 °C, 3, 178 L/day, 19.5 kWh/day | EnerGuide standard operating conditions |
-| Heating / water heater | Gas furnace (AFUE 0.95) / gas tank (UEF 0.64) | Most common existing Calgary setup |
-| Heat pump COPs | Air-source 2.3, ground-source 3.2 | Typical seasonal values for Calgary |
-| Solar utilization η | 0.6 | Starting value, to be calibrated |
-| PV | 20 % efficient modules, 0.86 derate, 75 % of roof usable | Typical module; NREL PVWatts default losses |
-| **Basement slab RSI** | **4.0, placeholder** | **No source yet; waiting on GBTAC** |
+| What                                                | Default                                                  | Source                                                                       |
+| --------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Envelope (walls, ceiling, basement, windows, doors) | NBC 9.36 prescriptive values, climate zone 7A            | National Building Code (**not yet checked** against the code tables)         |
+| Airtightness                                        | ACH50 2.5                                                | NBC reference house (to check)                                               |
+| ACH50 → natural air changes                         | ÷ 12.7                                                   | Derived from 3,477 Calgary EnerGuide evaluations (see [Data](#data-sources)) |
+| Indoor setpoint, occupants, hot water, baseload     | 21 °C, 3, 178 L/day, 19.5 kWh/day                        | EnerGuide standard operating conditions                                      |
+| Heating / water heater                              | Gas furnace (AFUE 0.95) / gas tank (UEF 0.64)            | Most common existing Calgary setup                                           |
+| Heat pump COPs                                      | Air-source 2.3, ground-source 3.2                        | Typical seasonal values for Calgary                                          |
+| Solar utilization η                                 | 0.6                                                      | Starting value, to be calibrated                                             |
+| PV                                                  | 20 % efficient modules, 0.86 derate, 75 % of roof usable | Typical module; NREL PVWatts default losses                                  |
+| **Basement slab RSI**                               | **4.0, placeholder**                                     | **No source yet; waiting on GBTAC**                                          |
 
 ---
 
 ## Data sources
 
-| Data | File | Notes |
-| --- | --- | --- |
-| **Weather:** Canadian Weather year for Energy Calculation (CWEC), Calgary International Airport, station 3031092 | `data/raw/CAN_AB_CALGARY-INTL-A_3031092_CWEC.csv` → cleaned to `data/clean/weather.parquet` | Converted to °C, Wh/m², m/s and Pa; timestamps are hour-ending in fixed UTC−7. The file header says *CWEC2011*, but some months come from years up to 2017, which a 2011 dataset couldn't contain, so which edition this is still needs confirming. |
-| **Test house:** Post-Retrofit EnerGuide Homeowner Information Sheet (1969 split-level, evaluated 2024) | `tests/fixtures/test_house.yaml` | Every value cites its page on the sheet; values we had to assume are marked `ASSUMPTION`. |
-| **EnerGuide open data, 2021:** 3,477 Calgary single-detached evaluations | `data/raw/energuide/calgary_sd_2021.csv` | Used to derive the ACH50 divisor (12.7). See `data/raw/energuide/SOURCE.txt`. Contains information licensed under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada). |
+| Data                                                                                                             | File                                                                                        | Notes                                                                                                                                                                                                                                               |
+| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Weather:** Canadian Weather year for Energy Calculation (CWEC), Calgary International Airport, station 3031092 | `data/raw/CAN_AB_CALGARY-INTL-A_3031092_CWEC.csv` → cleaned to `data/clean/weather.parquet` | Converted to °C, Wh/m², m/s and Pa; timestamps are hour-ending in fixed UTC−7. The file header says _CWEC2011_, but some months come from years up to 2017, which a 2011 dataset couldn't contain, so which edition this is still needs confirming. |
+| **Test house:** Post-Retrofit EnerGuide Homeowner Information Sheet (1969 split-level, evaluated 2024)           | `tests/fixtures/test_house.yaml`                                                            | Every value cites its page on the sheet; values we had to assume are marked `ASSUMPTION`.                                                                                                                                                           |
+| **EnerGuide open data, 2021:** 3,477 Calgary single-detached evaluations                                         | `data/raw/energuide/calgary_sd_2021.csv`                                                    | Used to derive the ACH50 divisor (12.7). See `data/raw/energuide/SOURCE.txt`. Contains information licensed under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada).                                 |
 
 ---
 
@@ -199,13 +202,13 @@ Because the slab RSI is still a placeholder, these checks are **skipped** in the
 test suite (so a made-up number can't make them pass). A preview at the placeholder
 value (slab RSI 4.0):
 
-| Check | Engine vs sheet | Result |
-| --- | --- | --- |
-| Electricity use (cooling excluded) | +1.0 % | pass |
-| Space heating | −2.4 % | pass |
-| Foundation share of heat loss | +17.8 % | pass |
-| Windows share of heat loss | −8.2 % | pass |
-| Air leakage + ventilation share | −35.9 % | **known gap**: how HOT2000 treats heat-recovery ventilation isn't matched yet |
+| Check                              | Engine vs sheet | Result                                                                        |
+| ---------------------------------- | --------------- | ----------------------------------------------------------------------------- |
+| Electricity use (cooling excluded) | +1.0 %          | pass                                                                          |
+| Space heating                      | −2.4 %          | pass                                                                          |
+| Foundation share of heat loss      | +17.8 %         | pass                                                                          |
+| Windows share of heat loss         | −8.2 %          | pass                                                                          |
+| Air leakage + ventilation share    | −35.9 %         | **known gap**: how HOT2000 treats heat-recovery ventilation isn't matched yet |
 
 Run the comparison yourself:
 
@@ -320,9 +323,9 @@ print(results.balance.all_energy.net, results.balance.all_energy.status)
 
 **Other scripts**
 
-| Command | What it does |
-| --- | --- |
-| `python scripts/clean_weather.py` | Rebuilds `weather.parquet` from the raw CSV and checks it (8,760 rows, no missing values). |
+| Command                               | What it does                                                                                                                                                |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `python scripts/clean_weather.py`     | Rebuilds `weather.parquet` from the raw CSV and checks it (8,760 rows, no missing values).                                                                  |
 | `python scripts/energuide_calgary.py` | Re-derives the ACH50 divisor from the saved Calgary subset. Add `--refresh` to download and filter the 2021 file again (about 375 MB streamed, about 90 s). |
 
 **Good to know**
