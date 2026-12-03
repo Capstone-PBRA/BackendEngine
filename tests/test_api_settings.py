@@ -40,10 +40,20 @@ def test_settings_default_to_the_repo_paths():
     s = settings()
     assert s.weather_path.name == "weather.parquet"
     assert s.defaults_path.name == "defaults.yaml"
-    # The dev-user stub only applies while this is true (api/deps.current_user).
+    # Tests run as dev unless PBRA_ENV says otherwise.
     assert s.is_dev
 
 
 def test_provenance_is_recorded():
     assert engine_version()
     assert len(defaults_hash(settings().defaults_path)) == 12
+
+
+def test_stamped_engine_version_is_shortened(monkeypatch):
+    # The container sets the full 40-character commit id; runs record 12, as from .git.
+    monkeypatch.setenv("PBRA_ENGINE_VERSION", "3c33b846814dd1d1435b35531d3b3a01dbb15616")
+    engine_version.cache_clear()
+    try:
+        assert engine_version() == "3c33b846814d"
+    finally:
+        engine_version.cache_clear()

@@ -14,10 +14,11 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from api import deps, errors
 from api.assumptions import load_limits
 from api.documents import load_field_map
 from api.recommendations import load_rules
-from api.routes import assessments, documents
+from api.routes import assessments, documents, health, projects, properties
 from api.settings import settings
 from engine.climate import load_weather
 from engine.resolver import load_defaults
@@ -36,9 +37,20 @@ async def lifespan(app: FastAPI):
     # process starting rather than fail one recommendations call.
     app.state.rules, app.state.rules_meta = load_rules(s.rules_path)
     app.state.field_map, app.state.confidence_threshold = load_field_map(s.field_map_path)
+    # The store. A wrong database URL or an unreachable server stops the
+    # process here, at start-up, instead of failing the first request.
+    if s.repository == "postgres":
+        deps.repository().ping()
+    elif not s.is_dev:
+        raise RuntimeError(
+            "PBRA_REPOSITORY=memory keeps projects in memory, lost on every restart: "
+            "set PBRA_REPOSITORY=postgres in a deployment"
+        )
+    # Read by GET /health/ready: set last, once everything above has loaded.
+    app.state.ready = True
     yield
-    # Nothing to release: no connections are opened here. David's skeleton is
-    # where the database pool will be closed.
+    app.state.ready = False
+    deps.close_repository()
 
 
 def create_app() -> FastAPI:
@@ -50,7 +62,26 @@ def create_app() -> FastAPI:
         ),
         version="0.1.0",
         lifespan=lifespan,
+        openapi_tags=[
+            {"name": "projects", "description": "Projects (one property each), their design options, "
+                                                "and each option's inputs. Start here."},
+            {"name": "properties", "description": "Find a house by address search or map click (City of "
+                                                  "Calgary open data) and attach it to a project (D4)."},
+            {"name": "assessments", "description": "Run an option (E1), and read a run's results, assumptions "
+                                                   "(E3), comparison (E5), recommendations (E6) and report (E8)."},
+            {"name": "documents", "description": "Review and confirm values read off an uploaded document (E7). "
+                                                 "Upload itself (D6) is postponed."},
+            {"name": "health", "description": "Liveness and readiness, for the hosting platform."},
+        ],
+        servers=[{"url": "http://localhost:8000", "description": "Local (uvicorn api.main:app)"}],
+        # Every endpoint fails with the one error body (api/errors.py). A route
+        # that documents its own 404/422 (e.g. IncompleteError) overrides these.
+        responses=errors.ERRORS,
     )
+    errors.install(app)
+    app.include_router(health.router)
+    app.include_router(projects.router)
+    app.include_router(properties.router)
     app.include_router(assessments.router)
     app.include_router(documents.router)
     return app

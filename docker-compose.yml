@@ -1,0 +1,47 @@
+# Local development services. Start the database with:  docker compose up -d db
+#
+# The password here is a throwaway for a database that only exists on your
+# machine. The Azure database's credentials never appear in the repo.
+#
+#   app database  : postgresql://pbra:pbra@localhost:5433/pbra       (PBRA_DATABASE_URL)
+#   test database : postgresql://pbra:pbra@localhost:5433/pbra_test  (PBRA_TEST_DATABASE_URL)
+#
+# Port 5433 on the host, so it cannot clash with another Postgres on 5432.
+services:
+  db:
+    # Same major versions as Azure Database for PostgreSQL 16 with PostGIS 3.4.
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: pbra
+      POSTGRES_PASSWORD: pbra
+      POSTGRES_DB: pbra
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Runs once, when the volume is first created: adds the pbra_test database.
+      - ./scripts/db/init-test-db.sql:/docker-entrypoint-initdb.d/20-init-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pbra -d pbra"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Mock API for the frontend: answers every endpoint in contract/openapi.json
+  # with made-up data of the right shape. Start with:  docker compose up -d mock
+  # then call http://localhost:4010/v1/... exactly as you would the real API.
+  mock:
+    image: stoplight/prism:5
+    # --multiprocess false: Prism's multi-process mode crashes on this image's Node.
+    # fillProperties false: only the properties the contract defines, no invented extras.
+    command: >-
+      mock -h 0.0.0.0 --dynamic --multiprocess false
+      --json-schema-faker-fillProperties false
+      /contract/openapi.json
+    ports:
+      - "4010:4010"
+    volumes:
+      - ./contract:/contract:ro
+
+volumes:
+  pgdata:

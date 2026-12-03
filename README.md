@@ -266,6 +266,7 @@ Try another slab value with `--slab-rsi`, e.g. `python scripts/validate.py --sla
 ├── scripts/
 │   ├── clean_weather.py      raw CWEC CSV → weather.parquet
 │   ├── validate.py           engine vs the test house's EnerGuide sheet
+│   ├── load_opendata.py      City of Calgary addresses + buildings → PostGIS
 │   └── energuide_calgary.py  EnerGuide open data → Calgary subset → ACH50 divisor
 ├── tests/                    pytest suite (one file per module, plus the app)
 └── .streamlit/config.toml    app theme
@@ -281,7 +282,23 @@ Try another slab value with `--slab-rsi`, e.g. `python scripts/validate.py --sla
 python -m pytest -q
 ```
 
-Expect about 121 passed and 5 skipped (the sheet comparisons, until the slab RSI is real).
+Expect about 520 passed and 72 skipped. The skipped ones are the database tests, which
+run once a test database is set (see [docs/database.md](docs/database.md): about 587
+passed then), and the 5 EnerGuide sheet checks, which wait on the slab RSI.
+
+**Run the API**
+
+```bash
+uvicorn api.main:app --reload
+```
+
+Interactive docs at http://localhost:8000/docs. The frontend contract, the error format
+and the mock server are described in **[docs/api/README.md](docs/api/README.md)**.
+After changing an endpoint, re-export the contract (CI checks it):
+
+```bash
+python scripts/export_openapi.py
+```
 
 **Use the engine without the app**
 

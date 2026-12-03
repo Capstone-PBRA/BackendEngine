@@ -1,0 +1,4346 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "PBRA Net-Zero Advisor",
+    "description": "Deterministic annual estimate of whether a Calgary single-family home reaches net zero. Early-stage estimate, not a certification.",
+    "version": "0.1.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8000",
+      "description": "Local (uvicorn api.main:app)"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Health Health Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request, or the option can't be run yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Ready",
+        "operationId": "ready_health_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Ready Health Ready Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request, or the option can't be run yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Still loading weather and config"
+          }
+        }
+      }
+    },
+    "/v1/input-fields": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Every input field: type, unit, options, whether required, and its default",
+        "description": "The form's building blocks, from the same models and defaults the engine uses.",
+        "operationId": "input_fields_v1_input_fields_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InputFieldsOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request, or the option can't be run yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects": {
+      "post": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Create a project (comes with a default option)",
+        "operationId": "create_project_v1_projects_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProject"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid body, or unknown input keys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project_id}": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Read a project and its options",
+        "operationId": "get_project_v1_projects__project_id__get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No project or option with this id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request, or the option can't be run yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project_id}/options": {
+      "post": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Add a design option, optionally copying another option's inputs",
+        "operationId": "create_option_v1_projects__project_id__options_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOption"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OptionOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No project or option with this id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid body, or unknown input keys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The project already has an option with this name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/options/{option_id}": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Read an option",
+        "operationId": "get_option_v1_options__option_id__get",
+        "parameters": [
+          {
+            "name": "option_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Option Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OptionOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No project or option with this id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request, or the option can't be run yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/options/{option_id}/inputs": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Read an option's inputs, and what still stops it being run",
+        "operationId": "get_inputs_v1_options__option_id__inputs_get",
+        "parameters": [
+          {
+            "name": "option_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Option Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InputsOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No project or option with this id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request, or the option can't be run yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "Save an option's inputs (replaces the whole set)",
+        "description": "Replace the stored set with the one sent; keys left out are cleared.\n\nUnknown keys are refused, all at once, rather than stored: a misspelt key\nwould otherwise sit unused while the run quietly took the default.",
+        "operationId": "save_inputs_v1_options__option_id__inputs_patch",
+        "parameters": [
+          {
+            "name": "option_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Option Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveInputs"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InputsOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No project or option with this id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid body, or unknown input keys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/options/{option_id}/runs": {
+      "get": {
+        "tags": [
+          "projects"
+        ],
+        "summary": "List an option's runs, oldest first",
+        "operationId": "list_runs_v1_options__option_id__runs_get",
+        "parameters": [
+          {
+            "name": "option_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Option Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunsOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No project or option with this id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request, or the option can't be run yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "assessments"
+        ],
+        "summary": "Run an assessment (E1)",
+        "description": "Resolve the option's inputs, run the engine once, store the run, return it.\n\nparent_run_id is accepted but not interpreted here: E5 is what sets it, and\nstoring it from the start means re-run and compare need no schema change.",
+        "operationId": "create_run_v1_options__option_id__runs_post",
+        "parameters": [
+          {
+            "name": "option_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Option Id"
+            }
+          },
+          {
+            "name": "parent_run_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Parent Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncompleteError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/properties/search": {
+      "get": {
+        "tags": [
+          "properties"
+        ],
+        "summary": "Search City of Calgary addresses (as the user types)",
+        "description": "Prefix matches first (\"103 HUNT\" -> \"103 HUNTFORD CL NE\"), then close spellings.",
+        "operationId": "search_v1_properties_search_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 200,
+              "description": "Part of an address, e.g. '103 huntford'",
+              "title": "Q"
+            },
+            "description": "Part of an address, e.g. '103 huntford'"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 25,
+              "minimum": 1,
+              "default": 10,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request, or the option can't be run yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No open data: database not configured, unreachable, or never loaded (open_data_unavailable)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/properties/lookup": {
+      "get": {
+        "tags": [
+          "properties"
+        ],
+        "summary": "Look up a property by address id or map click: outline, measurements, flags",
+        "description": "Give address_id, or latitude and longitude. Nothing is saved.\n\nA blocking flag (outside the weather range) still comes back as 200 here so\nthe map can show why; saving it with PUT is what refuses.",
+        "operationId": "lookup_v1_properties_lookup_get",
+        "parameters": [
+          {
+            "name": "address_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "From /v1/properties/search",
+              "title": "Address Id"
+            },
+            "description": "From /v1/properties/search"
+          },
+          {
+            "name": "latitude",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 90,
+                  "minimum": -90
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Map click",
+              "title": "Latitude"
+            },
+            "description": "Map click"
+          },
+          {
+            "name": "longitude",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 180,
+                  "minimum": -180
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Map click",
+              "title": "Longitude"
+            },
+            "description": "Map click"
+          },
+          {
+            "name": "building_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Use this outline instead of the one found",
+              "title": "Building Id"
+            },
+            "description": "Use this outline instead of the one found"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropertyLookup"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown address, building or project, or nothing near the clicked point",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid selector, or a blocking flag (property_not_supported: outside the weather range)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No open data: database not configured, unreachable, or never loaded (open_data_unavailable)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/projects/{project_id}/property": {
+      "put": {
+        "tags": [
+          "properties"
+        ],
+        "summary": "Attach a property to a project (replaces any earlier one)",
+        "operationId": "save_property_v1_projects__project_id__property_put",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PropertySelector"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedProperty"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown address, building or project, or nothing near the clicked point",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid selector, or a blocking flag (property_not_supported: outside the weather range)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No open data: database not configured, unreachable, or never loaded (open_data_unavailable)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "properties"
+        ],
+        "summary": "The property saved for a project",
+        "operationId": "get_property_v1_projects__project_id__property_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedProperty"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown address, building or project, or nothing near the clicked point",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request, or the option can't be run yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/options/{option_id}/inputs/from-property": {
+      "post": {
+        "tags": [
+          "properties"
+        ],
+        "summary": "Fill an option's inputs from its project's property (never overwrites typed values)",
+        "description": "Location, orientation and aspect ratio from the lookup, plus storeys (from the\nheight) and floor area (footprint less eaves, times storeys plus basement) as\nestimates. All are written as source \"retrieved\"; a value the user typed or a\ndocument gave is kept and listed in `kept`. Safe to call again after the\nproperty is re-picked: older retrieved values are replaced.",
+        "operationId": "fill_inputs_from_property_v1_options__option_id__inputs_from_property_post",
+        "parameters": [
+          {
+            "name": "option_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Option Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropertyInputsOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown address, building or project, or nothing near the clicked point",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request, or the option can't be run yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The option's project has no saved property yet (no_property)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runs/{run_id}": {
+      "get": {
+        "tags": [
+          "assessments"
+        ],
+        "summary": "Read a stored run",
+        "description": "A run is written once and never updated, so this always returns the\nfigures as they were computed.",
+        "operationId": "get_run_v1_runs__run_id__get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request, or the option can't be run yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/validation-cases": {
+      "post": {
+        "tags": [
+          "assessments"
+        ],
+        "summary": "Run a published validation case (E9)",
+        "description": "Run a house with published figures and store the comparison with the run.\n\nThe case is a normal project, option and run: the same gate, resolver and\nengine as any other, so the figures being validated are the figures the\ntool actually produces, and the run can be inspected with /assumptions\n(which is where the slab placeholder shows up).",
+        "operationId": "create_validation_case_v1_validation_cases_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ValidationCase"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncompleteError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runs/{run_id}/report": {
+      "post": {
+        "tags": [
+          "assessments"
+        ],
+        "summary": "Download a printable summary of a run (E8)",
+        "description": "One self-contained file, sent as a download (UC-12, Q7: HTML to print).\n\nEvery figure comes from the run's stored payload. The only calculation is\nOutput 6.1, the recommendations, because those are not stored with a run -\nwhich costs one engine call per triggered rule, the same as E6.",
+        "operationId": "create_report_v1_runs__run_id__report_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A self-contained HTML summary",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request, or the option can't be run yet",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runs/{run_id}/recommendations": {
+      "get": {
+        "tags": [
+          "assessments"
+        ],
+        "summary": "Ranked upgrades for a run (E6)",
+        "description": "Every rule that applies to this run, with its effect, ranked (UC-07).\n\nEach triggered rule is one engine run, against the inputs recovered from\nthis run's own snapshot. The weather frame is the one loaded at start-up,\nso no rule re-reads it.",
+        "operationId": "get_recommendations_v1_runs__run_id__recommendations_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request, or the option can't be run yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/recommendations/{run_id}/apply": {
+      "post": {
+        "tags": [
+          "assessments"
+        ],
+        "summary": "Accept a recommendation and run again (E6)",
+        "description": "Run the house again with one recommendation applied, parented to this run.\n\nThe option's own inputs are left alone: accepting a recommendation produces\na run to look at and compare (E5), not a silent edit to what the user\nentered. Keeping it is then a normal input change.",
+        "operationId": "apply_recommendation_v1_recommendations__run_id__apply_post",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyRecommendation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncompleteError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runs/{run_id}/compare": {
+      "get": {
+        "tags": [
+          "assessments"
+        ],
+        "summary": "Compare a run with an earlier one (E5)",
+        "description": "Changed inputs and better/worse deltas against an earlier run (UC-09).\n\nThe baseline defaults to the run's own parent, which is the re-run case: run,\nchange an input, run again, compare. Pass baseline_run_id to pin a different\nrun instead, as the Compare page's \"set as baseline\" button does.\n\nBoth runs are read from storage, so the earlier run is untouched and the\ncomparison keeps working after the inputs have moved on.",
+        "operationId": "compare_runs_v1_runs__run_id__compare_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "baseline_run_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Baseline Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompareResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncompleteError"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runs/{run_id}/assumptions": {
+      "get": {
+        "tags": [
+          "assessments"
+        ],
+        "summary": "Every value a run used, and the stated limits (E3)",
+        "description": "Output 7.1 from the run's own snapshot, plus Outputs 7.2 and 7.3.\n\nThe values are read from the snapshot, never re-resolved: the inputs may\nhave been edited since, and defaults.yaml may have moved on, but this run's\nfigures came from the values recorded here.",
+        "operationId": "get_assumptions_v1_runs__run_id__assumptions_get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssumptionsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request, or the option can't be run yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/documents/{document_id}": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Fields read off a document, mapped to inputs (E7)",
+        "description": "Every sheet item this map recognises, with its page and its flags.\n\nNothing here has been written into the inputs: reading a document is not\nagreeing with it.",
+        "operationId": "get_document_v1_documents__document_id__get",
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Document Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentReview"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request, or the option can't be run yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/documents/{document_id}/confirm": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Confirm or correct the fields read off a document (E7)",
+        "description": "Write the reviewed values into the option's inputs, tagged \"document\".\n\nEvery mapped value is written, confirmed or not. An unconfirmed one is\nstored with confirmed: false, which keeps E2's gate closed and makes it\nname the field: a sheet nobody has read through must not quietly become an\nassessment. Discarding a field leaves it out altogether, which is what the\nreviewer wants for a reading that is simply wrong (UC-16).\n\nValues already in the option's inputs from elsewhere are left alone unless\nthis document fills the same key.",
+        "operationId": "confirm_document_v1_documents__document_id__confirm_post",
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Document Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmFields"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfirmResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request, or the option can't be run yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AddressMatch": {
+        "properties": {
+          "address_id": {
+            "type": "integer",
+            "title": "Address Id"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "latitude": {
+            "type": "number",
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "title": "Longitude"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "address_id",
+          "address",
+          "latitude",
+          "longitude"
+        ],
+        "title": "AddressMatch"
+      },
+      "AllEnergyBalance": {
+        "properties": {
+          "generation_kwh": {
+            "type": "number",
+            "title": "Generation Kwh"
+          },
+          "consumption_kwh": {
+            "type": "number",
+            "title": "Consumption Kwh"
+          },
+          "net_all_kwh": {
+            "type": "number",
+            "title": "Net All Kwh"
+          },
+          "status_label": {
+            "type": "string",
+            "title": "Status Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "generation_kwh",
+          "consumption_kwh",
+          "net_all_kwh",
+          "status_label"
+        ],
+        "title": "AllEnergyBalance",
+        "description": "Every fuel and every generation source combined (EnerGuide-style)."
+      },
+      "ApplyRecommendation": {
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "title": "Rule Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule_id"
+        ],
+        "title": "ApplyRecommendation",
+        "description": "Accepting a recommendation: run the house again with that change."
+      },
+      "AssumptionCounts": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "by_flag": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "By Flag"
+          },
+          "provisional": {
+            "type": "integer",
+            "title": "Provisional"
+          },
+          "placeholder": {
+            "type": "integer",
+            "title": "Placeholder"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "by_flag",
+          "provisional",
+          "placeholder"
+        ],
+        "title": "AssumptionCounts"
+      },
+      "AssumptionRow": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "value": {
+            "title": "Value"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "flag": {
+            "type": "string",
+            "title": "Flag"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "source_ref": {
+            "anyOf": [
+              {},
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Ref"
+          },
+          "review": {
+            "type": "string",
+            "title": "Review",
+            "default": ""
+          },
+          "provisional": {
+            "type": "boolean",
+            "title": "Provisional",
+            "default": false
+          },
+          "placeholder": {
+            "type": "boolean",
+            "title": "Placeholder",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "value",
+          "unit",
+          "flag",
+          "source"
+        ],
+        "title": "AssumptionRow",
+        "description": "One row of Output 7.1: a value the run used, and where it came from."
+      },
+      "AssumptionsResponse": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "engine_version": {
+            "type": "string",
+            "title": "Engine Version"
+          },
+          "defaults_hash": {
+            "type": "string",
+            "title": "Defaults Hash"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/AssumptionRow"
+            },
+            "type": "array",
+            "title": "Values"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/AssumptionCounts"
+          },
+          "limits": {
+            "items": {
+              "$ref": "#/components/schemas/Limit"
+            },
+            "type": "array",
+            "title": "Limits"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "project_id",
+          "created_at",
+          "engine_version",
+          "defaults_hash",
+          "values",
+          "counts",
+          "limits",
+          "disclaimer"
+        ],
+        "title": "AssumptionsResponse",
+        "description": "E3: everything behind a run, and what the estimate cannot tell you."
+      },
+      "Balance": {
+        "properties": {
+          "all_energy": {
+            "$ref": "#/components/schemas/AllEnergyBalance"
+          },
+          "electricity_only": {
+            "$ref": "#/components/schemas/ElectricityBalance"
+          },
+          "uncertainty_band": {
+            "type": "number",
+            "title": "Uncertainty Band",
+            "default": 0.2
+          }
+        },
+        "type": "object",
+        "required": [
+          "all_energy",
+          "electricity_only"
+        ],
+        "title": "Balance",
+        "description": "Output 5.1 (provisional ID): the two net-zero views."
+      },
+      "BuildingOut": {
+        "properties": {
+          "building_id": {
+            "type": "integer",
+            "title": "Building Id"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type",
+            "examples": [
+              "Residential Roof Outline"
+            ]
+          },
+          "distance_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance M"
+          },
+          "footprint": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Footprint",
+            "description": "GeoJSON MultiPolygon, WGS 84, for drawing on the map"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "building_id",
+          "type",
+          "distance_m",
+          "footprint"
+        ],
+        "title": "BuildingOut"
+      },
+      "ChangedInput": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "before": {
+            "anyOf": [
+              {},
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "after": {
+            "anyOf": [
+              {},
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          },
+          "before_flag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Flag"
+          },
+          "after_flag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Flag"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "unit"
+        ],
+        "title": "ChangedInput",
+        "description": "One input that differs between the two runs' snapshots."
+      },
+      "CompareResponse": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "baseline_run_id": {
+            "type": "string",
+            "title": "Baseline Run Id"
+          },
+          "baseline_created_at": {
+            "type": "string",
+            "title": "Baseline Created At"
+          },
+          "baseline_is_parent": {
+            "type": "boolean",
+            "title": "Baseline Is Parent"
+          },
+          "net_zero": {
+            "$ref": "#/components/schemas/NetZeroComparison"
+          },
+          "changed_inputs": {
+            "items": {
+              "$ref": "#/components/schemas/ChangedInput"
+            },
+            "type": "array",
+            "title": "Changed Inputs"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/MetricComparison"
+            },
+            "type": "array",
+            "title": "Metrics"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "created_at",
+          "baseline_run_id",
+          "baseline_created_at",
+          "baseline_is_parent",
+          "net_zero",
+          "changed_inputs",
+          "metrics"
+        ],
+        "title": "CompareResponse",
+        "description": "E5 / Output 6.2: this run against an earlier one."
+      },
+      "ConfirmFields": {
+        "properties": {
+          "option_id": {
+            "type": "string",
+            "title": "Option Id"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/FieldDecision"
+            },
+            "type": "array",
+            "title": "Decisions",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "option_id"
+        ],
+        "title": "ConfirmFields",
+        "description": "A review submitted: which fields to keep, correct or drop."
+      },
+      "ConfirmResult": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "option_id": {
+            "type": "string",
+            "title": "Option Id"
+          },
+          "review": {
+            "$ref": "#/components/schemas/DocumentReview"
+          },
+          "confirmed_keys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Confirmed Keys",
+            "default": []
+          },
+          "pending_keys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Pending Keys",
+            "default": []
+          },
+          "discarded_keys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Discarded Keys",
+            "default": []
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing",
+            "default": []
+          },
+          "unconfirmed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unconfirmed",
+            "default": []
+          },
+          "can_run": {
+            "type": "boolean",
+            "title": "Can Run",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "option_id",
+          "review"
+        ],
+        "title": "ConfirmResult",
+        "description": "The review after confirming, and whether the option can now be run."
+      },
+      "Consumption": {
+        "properties": {
+          "electricity_kwh": {
+            "type": "number",
+            "title": "Electricity Kwh"
+          },
+          "gas_kwh": {
+            "type": "number",
+            "title": "Gas Kwh"
+          },
+          "combined_kwh": {
+            "type": "number",
+            "title": "Combined Kwh"
+          },
+          "combined_gj": {
+            "type": "number",
+            "title": "Combined Gj"
+          },
+          "gas_gj": {
+            "type": "number",
+            "title": "Gas Gj"
+          }
+        },
+        "type": "object",
+        "required": [
+          "electricity_kwh",
+          "gas_kwh",
+          "combined_kwh",
+          "combined_gj",
+          "gas_gj"
+        ],
+        "title": "Consumption",
+        "description": "Output 3.6: energy bought, by fuel, before any generation is counted."
+      },
+      "CreateOption": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "examples": [
+              "Retrofit A"
+            ]
+          },
+          "copy_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Copy From"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CreateOption"
+      },
+      "CreateProject": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "examples": [
+              "12 Example St NW"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CreateProject"
+      },
+      "DatasetRef": {
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source_id",
+          "name",
+          "version"
+        ],
+        "title": "DatasetRef"
+      },
+      "DocumentField": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "sheet_item": {
+            "type": "string",
+            "title": "Sheet Item"
+          },
+          "input_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Key"
+          },
+          "value": {
+            "title": "Value"
+          },
+          "readings": {
+            "items": {
+              "$ref": "#/components/schemas/Reading"
+            },
+            "type": "array",
+            "title": "Readings",
+            "default": []
+          },
+          "pages": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Pages",
+            "default": []
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "reference": {
+            "type": "boolean",
+            "title": "Reference",
+            "default": false
+          },
+          "flags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Flags",
+            "default": []
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "sheet_item"
+        ],
+        "title": "DocumentField",
+        "description": "One sheet item mapped to an engine input (Phase 3 Table 38)."
+      },
+      "DocumentReview": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "confidence_threshold": {
+            "type": "number",
+            "title": "Confidence Threshold"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentField"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
+          "unmatched": {
+            "items": {
+              "$ref": "#/components/schemas/UnmatchedReading"
+            },
+            "type": "array",
+            "title": "Unmatched",
+            "default": []
+          },
+          "flagged": {
+            "type": "integer",
+            "title": "Flagged",
+            "default": 0
+          },
+          "ready": {
+            "type": "integer",
+            "title": "Ready",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "confidence_threshold",
+          "fields"
+        ],
+        "title": "DocumentReview",
+        "description": "E7: what a document gave us, for the user to confirm or correct (UC-03)."
+      },
+      "ElectricityBalance": {
+        "properties": {
+          "pv_kwh": {
+            "type": "number",
+            "title": "Pv Kwh"
+          },
+          "electricity_kwh": {
+            "type": "number",
+            "title": "Electricity Kwh"
+          },
+          "net_elec_kwh": {
+            "type": "number",
+            "title": "Net Elec Kwh"
+          },
+          "gas_kwh": {
+            "type": "number",
+            "title": "Gas Kwh"
+          },
+          "solar_thermal_offset_kwh": {
+            "type": "number",
+            "title": "Solar Thermal Offset Kwh"
+          },
+          "status_label": {
+            "type": "string",
+            "title": "Status Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pv_kwh",
+          "electricity_kwh",
+          "net_elec_kwh",
+          "gas_kwh",
+          "solar_thermal_offset_kwh",
+          "status_label"
+        ],
+        "title": "ElectricityBalance",
+        "description": "PV against electricity only; any gas left is reported, not offset."
+      },
+      "ErrorBody": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "detail": {
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorBody",
+        "description": "The body of every error response."
+      },
+      "FieldDecision": {
+        "properties": {
+          "input_key": {
+            "type": "string",
+            "title": "Input Key"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed",
+            "default": false
+          },
+          "value": {
+            "title": "Value"
+          },
+          "discard": {
+            "type": "boolean",
+            "title": "Discard",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "input_key"
+        ],
+        "title": "FieldDecision",
+        "description": "What the user decided about one extracted field."
+      },
+      "Flag": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "examples": [
+              "no_height"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "blocking",
+              "warning",
+              "info"
+            ],
+            "title": "Severity"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "severity",
+          "message"
+        ],
+        "title": "Flag",
+        "description": "Something missing or doubtful about a value.\n\nseverity: \"blocking\" (can't go ahead), \"warning\" (check or enter this value\nyourself) or \"info\" (how a value was worked out)."
+      },
+      "Generation": {
+        "properties": {
+          "total_kwh": {
+            "type": "number",
+            "title": "Total Kwh"
+          },
+          "pv_kwh": {
+            "type": "number",
+            "title": "Pv Kwh"
+          },
+          "pv_kwp": {
+            "type": "number",
+            "title": "Pv Kwp"
+          },
+          "pv_area_m2": {
+            "type": "number",
+            "title": "Pv Area M2"
+          },
+          "pv_requested_kwp": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pv Requested Kwp"
+          },
+          "pv_limited_by_roof": {
+            "type": "boolean",
+            "title": "Pv Limited By Roof"
+          },
+          "solar_thermal_kwh": {
+            "type": "number",
+            "title": "Solar Thermal Kwh"
+          },
+          "solar_thermal_collector_area_m2": {
+            "type": "number",
+            "title": "Solar Thermal Collector Area M2"
+          },
+          "ground_source_kwh": {
+            "type": "number",
+            "title": "Ground Source Kwh"
+          },
+          "roof_poa_kwh_per_m2": {
+            "type": "number",
+            "title": "Roof Poa Kwh Per M2"
+          },
+          "usable_roof_area_m2": {
+            "type": "number",
+            "title": "Usable Roof Area M2"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_kwh",
+          "pv_kwh",
+          "pv_kwp",
+          "pv_area_m2",
+          "pv_requested_kwp",
+          "pv_limited_by_roof",
+          "solar_thermal_kwh",
+          "solar_thermal_collector_area_m2",
+          "ground_source_kwh",
+          "roof_poa_kwh_per_m2",
+          "usable_roof_area_m2"
+        ],
+        "title": "Generation",
+        "description": "Output 4.4 (provisional ID): on-site generation."
+      },
+      "HeatLoss": {
+        "properties": {
+          "total_kwh": {
+            "type": "number",
+            "title": "Total Kwh"
+          },
+          "by_component_kwh": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "By Component Kwh"
+          },
+          "h_total_w_per_k": {
+            "type": "number",
+            "title": "H Total W Per K"
+          },
+          "solar_gain_offset_kwh": {
+            "type": "number",
+            "title": "Solar Gain Offset Kwh"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_kwh",
+          "by_component_kwh",
+          "h_total_w_per_k",
+          "solar_gain_offset_kwh"
+        ],
+        "title": "HeatLoss",
+        "description": "Output 2.1: annual heat loss, per component and in total."
+      },
+      "HeatingOption": {
+        "properties": {
+          "system": {
+            "type": "string",
+            "title": "System"
+          },
+          "fuel": {
+            "type": "string",
+            "title": "Fuel"
+          },
+          "efficiency": {
+            "type": "number",
+            "title": "Efficiency"
+          },
+          "energy_kwh": {
+            "type": "number",
+            "title": "Energy Kwh"
+          },
+          "energy_gj": {
+            "type": "number",
+            "title": "Energy Gj"
+          },
+          "selected": {
+            "type": "boolean",
+            "title": "Selected"
+          },
+          "consumption": {
+            "$ref": "#/components/schemas/Consumption"
+          },
+          "generation_kwh": {
+            "type": "number",
+            "title": "Generation Kwh"
+          },
+          "ground_source_kwh": {
+            "type": "number",
+            "title": "Ground Source Kwh"
+          },
+          "balance": {
+            "$ref": "#/components/schemas/Balance"
+          }
+        },
+        "type": "object",
+        "required": [
+          "system",
+          "fuel",
+          "efficiency",
+          "energy_kwh",
+          "energy_gj",
+          "selected",
+          "consumption",
+          "generation_kwh",
+          "ground_source_kwh",
+          "balance"
+        ],
+        "title": "HeatingOption",
+        "description": "One row of Output 5.3: the same house fitted with one heating system.\n\nE4 needs more than the heating energy: the front end puts the three systems\nside by side, and the question the user is asking is which of them gets the\nhouse to net zero. So each row carries the household consumption by fuel and\nthe resulting balance, all of it from the one run."
+      },
+      "IncompleteError": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "detail": {
+            "$ref": "#/components/schemas/IncompleteInputs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "detail"
+        ],
+        "title": "IncompleteError",
+        "description": "422 from a run that can't be attempted yet: code \"incomplete_inputs\"."
+      },
+      "IncompleteInputs": {
+        "properties": {
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing",
+            "default": []
+          },
+          "unconfirmed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unconfirmed",
+            "default": []
+          },
+          "invalid": {
+            "items": {
+              "$ref": "#/components/schemas/InvalidInput"
+            },
+            "type": "array",
+            "title": "Invalid",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "IncompleteInputs",
+        "description": "The single 422 body for a run that cannot be attempted.\n\nThree lists rather than three error shapes, so the front end parses one\nthing: `missing` has no value at all, `unconfirmed` is an OCR value nobody\nhas confirmed, `invalid` has a value the engine rejected.\n\n`unconfirmed` is always empty here: E1 has no OCR values to check and E2\nowns the pre-run gate. The field exists now so the shape does not change\nunder the front end when E2 lands."
+      },
+      "InputField": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "section": {
+            "type": "string",
+            "title": "Section"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "number",
+              "integer",
+              "boolean",
+              "choice",
+              "text",
+              "insulation",
+              "object"
+            ],
+            "title": "Kind"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "options": {
+            "anyOf": [
+              {
+                "items": {},
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Options"
+          },
+          "minimum": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum"
+          },
+          "maximum": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum"
+          },
+          "default": {
+            "title": "Default"
+          },
+          "default_flag": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "standard",
+                  "default"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Flag"
+          },
+          "default_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Source"
+          },
+          "provisional": {
+            "type": "boolean",
+            "title": "Provisional",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "section",
+          "name",
+          "required",
+          "kind",
+          "unit"
+        ],
+        "title": "InputField",
+        "description": "One input the front end can show: what it is, what it accepts, and its default."
+      },
+      "InputFieldsOut": {
+        "properties": {
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/InputField"
+            },
+            "type": "array",
+            "title": "Fields"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "fields"
+        ],
+        "title": "InputFieldsOut"
+      },
+      "InputRow": {
+        "properties": {
+          "value": {
+            "title": "Value"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit",
+            "default": "-"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "user",
+              "retrieved",
+              "document"
+            ],
+            "title": "Source",
+            "default": "user"
+          },
+          "source_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Ref"
+          },
+          "confirmed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value"
+        ],
+        "title": "InputRow",
+        "description": "One stored input value and where it came from."
+      },
+      "InputsOut": {
+        "properties": {
+          "option_id": {
+            "type": "string",
+            "title": "Option Id"
+          },
+          "saved": {
+            "type": "boolean",
+            "title": "Saved"
+          },
+          "inputs": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Inputs"
+          },
+          "readiness": {
+            "$ref": "#/components/schemas/Readiness"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/Flag"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "option_id",
+          "saved",
+          "inputs",
+          "readiness"
+        ],
+        "title": "InputsOut"
+      },
+      "InvalidInput": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "message"
+        ],
+        "title": "InvalidInput",
+        "description": "One stored value the engine would not accept."
+      },
+      "Limit": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "kind",
+          "detail"
+        ],
+        "title": "Limit",
+        "description": "One stated limit (Outputs 7.2, 7.3), from config/limits.yaml."
+      },
+      "LocationOut": {
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "title": "Longitude"
+          },
+          "station_name": {
+            "type": "string",
+            "title": "Station Name"
+          },
+          "station_distance_km": {
+            "type": "number",
+            "title": "Station Distance Km"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "latitude",
+          "longitude",
+          "station_name",
+          "station_distance_km"
+        ],
+        "title": "LocationOut"
+      },
+      "Measurements": {
+        "properties": {
+          "footprint_area_m2": {
+            "type": "number",
+            "title": "Footprint Area M2"
+          },
+          "perimeter_m": {
+            "type": "number",
+            "title": "Perimeter M"
+          },
+          "length_m": {
+            "type": "number",
+            "title": "Length M"
+          },
+          "width_m": {
+            "type": "number",
+            "title": "Width M"
+          },
+          "aspect_ratio": {
+            "type": "number",
+            "title": "Aspect Ratio",
+            "description": "length / width, at least 1"
+          },
+          "orientation_deg": {
+            "type": "number",
+            "title": "Orientation Deg",
+            "description": "Azimuth the front (a long side, nearer the street) faces; 180 = south"
+          },
+          "orientation_compass": {
+            "type": "string",
+            "enum": [
+              "N",
+              "E",
+              "S",
+              "W"
+            ],
+            "title": "Orientation Compass"
+          },
+          "rectangularity": {
+            "type": "number",
+            "title": "Rectangularity",
+            "description": "Outline area / rectangle area; 1 = a plain box"
+          },
+          "height_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height M",
+            "description": "Highest roof above lowest ground, 2023 3D survey; null if not covered"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "footprint_area_m2",
+          "perimeter_m",
+          "length_m",
+          "width_m",
+          "aspect_ratio",
+          "orientation_deg",
+          "orientation_compass",
+          "rectangularity",
+          "height_m"
+        ],
+        "title": "Measurements",
+        "description": "The building outline measured as the engine's rectangle (all from open data)."
+      },
+      "MetricComparison": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "digits": {
+            "type": "integer",
+            "title": "Digits"
+          },
+          "baseline": {
+            "type": "number",
+            "title": "Baseline"
+          },
+          "current": {
+            "type": "number",
+            "title": "Current"
+          },
+          "delta": {
+            "type": "number",
+            "title": "Delta"
+          },
+          "higher_is_better": {
+            "type": "boolean",
+            "title": "Higher Is Better"
+          },
+          "direction": {
+            "type": "string",
+            "title": "Direction"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "unit",
+          "digits",
+          "baseline",
+          "current",
+          "delta",
+          "higher_is_better",
+          "direction"
+        ],
+        "title": "MetricComparison",
+        "description": "One headline figure, and whether it improved.\n\n`direction` is the answer the client asked for: \"better\" or \"worse\" rather\nthan a signed number, because whether up is good depends on the metric."
+      },
+      "NetZeroComparison": {
+        "properties": {
+          "baseline": {
+            "$ref": "#/components/schemas/NetZeroView"
+          },
+          "current": {
+            "$ref": "#/components/schemas/NetZeroView"
+          },
+          "delta_points": {
+            "type": "number",
+            "title": "Delta Points"
+          },
+          "direction": {
+            "type": "string",
+            "title": "Direction"
+          }
+        },
+        "type": "object",
+        "required": [
+          "baseline",
+          "current",
+          "delta_points",
+          "direction"
+        ],
+        "title": "NetZeroComparison"
+      },
+      "NetZeroView": {
+        "properties": {
+          "generation_kwh": {
+            "type": "number",
+            "title": "Generation Kwh"
+          },
+          "consumption_kwh": {
+            "type": "number",
+            "title": "Consumption Kwh"
+          },
+          "covered": {
+            "type": "number",
+            "title": "Covered"
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "status_label": {
+            "type": "string",
+            "title": "Status Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "generation_kwh",
+          "consumption_kwh",
+          "covered",
+          "headline",
+          "status_label"
+        ],
+        "title": "NetZeroView",
+        "description": "How close one run came to net zero, in the page's own words."
+      },
+      "OptionOut": {
+        "properties": {
+          "option_id": {
+            "type": "string",
+            "title": "Option Id"
+          },
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "is_default": {
+            "type": "boolean",
+            "title": "Is Default"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "option_id",
+          "project_id",
+          "name",
+          "is_default",
+          "created_at"
+        ],
+        "title": "OptionOut"
+      },
+      "Outputs": {
+        "properties": {
+          "2.1": {
+            "$ref": "#/components/schemas/HeatLoss"
+          },
+          "2.3": {
+            "$ref": "#/components/schemas/SpaceHeating"
+          },
+          "3.6": {
+            "$ref": "#/components/schemas/Consumption"
+          },
+          "4.4": {
+            "$ref": "#/components/schemas/Generation"
+          },
+          "5.1": {
+            "$ref": "#/components/schemas/Balance"
+          },
+          "5.3": {
+            "items": {
+              "$ref": "#/components/schemas/HeatingOption"
+            },
+            "type": "array",
+            "title": "5.3"
+          }
+        },
+        "type": "object",
+        "required": [
+          "2.1",
+          "2.3",
+          "3.6",
+          "4.4",
+          "5.1",
+          "5.3"
+        ],
+        "title": "Outputs",
+        "description": "The results, keyed in JSON by output-spec ID."
+      },
+      "ProjectOut": {
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/OptionOut"
+            },
+            "type": "array",
+            "title": "Options"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "project_id",
+          "name",
+          "created_at",
+          "options"
+        ],
+        "title": "ProjectOut"
+      },
+      "PropertyInputsOut": {
+        "properties": {
+          "inputs": {
+            "$ref": "#/components/schemas/InputsOut"
+          },
+          "applied": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Applied"
+          },
+          "kept": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Kept"
+          },
+          "flags": {
+            "items": {
+              "$ref": "#/components/schemas/Flag"
+            },
+            "type": "array",
+            "title": "Flags"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "inputs",
+          "applied",
+          "kept",
+          "flags"
+        ],
+        "title": "PropertyInputsOut",
+        "description": "The option's inputs after filling them from the project's property (D5)."
+      },
+      "PropertyLookup": {
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AddressMatch"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "building": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuildingOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "location": {
+            "$ref": "#/components/schemas/LocationOut"
+          },
+          "measurements": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Measurements"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "inputs": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/InputRow"
+            },
+            "type": "object",
+            "title": "Inputs"
+          },
+          "flags": {
+            "items": {
+              "$ref": "#/components/schemas/Flag"
+            },
+            "type": "array",
+            "title": "Flags"
+          },
+          "datasets": {
+            "items": {
+              "$ref": "#/components/schemas/DatasetRef"
+            },
+            "type": "array",
+            "title": "Datasets"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "address",
+          "building",
+          "location",
+          "measurements",
+          "inputs",
+          "flags",
+          "datasets"
+        ],
+        "title": "PropertyLookup"
+      },
+      "PropertySelector": {
+        "properties": {
+          "address_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address Id"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 90.0,
+                "minimum": -90.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "building_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Building Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PropertySelector",
+        "description": "Which property: an address from search, or a map click. building_id picks a\ndifferent outline than the one found (say the lookup landed on a garage)."
+      },
+      "Readiness": {
+        "properties": {
+          "ready": {
+            "type": "boolean",
+            "title": "Ready"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "unconfirmed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unconfirmed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ready",
+          "missing",
+          "unconfirmed"
+        ],
+        "title": "Readiness",
+        "description": "What stops this option being run (E2), so the front end can show it before Run."
+      },
+      "Reading": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "title": "Value"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "area": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "value"
+        ],
+        "title": "Reading",
+        "description": "One thing OCR read off the sheet, as it read it."
+      },
+      "Recommendation": {
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "title": "Rank"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "load": {
+            "type": "string",
+            "title": "Load"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "trade_off": {
+            "type": "string",
+            "title": "Trade Off"
+          },
+          "target_source": {
+            "type": "string",
+            "title": "Target Source"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/RecommendedChange"
+            },
+            "type": "array",
+            "title": "Changes"
+          },
+          "delta_all_kwh": {
+            "type": "number",
+            "title": "Delta All Kwh"
+          },
+          "delta_elec_kwh": {
+            "type": "number",
+            "title": "Delta Elec Kwh"
+          },
+          "delta_consumption_kwh": {
+            "type": "number",
+            "title": "Delta Consumption Kwh"
+          },
+          "net_all_kwh": {
+            "type": "number",
+            "title": "Net All Kwh"
+          },
+          "net_elec_kwh": {
+            "type": "number",
+            "title": "Net Elec Kwh"
+          },
+          "consumption_kwh": {
+            "type": "number",
+            "title": "Consumption Kwh"
+          },
+          "status_label": {
+            "type": "string",
+            "title": "Status Label"
+          },
+          "conflicts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Conflicts",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "rank",
+          "id",
+          "title",
+          "load",
+          "reason",
+          "trade_off",
+          "target_source",
+          "changes",
+          "delta_all_kwh",
+          "delta_elec_kwh",
+          "delta_consumption_kwh",
+          "net_all_kwh",
+          "net_elec_kwh",
+          "consumption_kwh",
+          "status_label"
+        ],
+        "title": "Recommendation",
+        "description": "One upgrade and what it would do (Output 6.1).\n\nEvery figure is the difference between two engine runs, not an estimate\nfrom a table: changing one input moves the demand, the fuel and the roof\narea all at once."
+      },
+      "RecommendationsBaseline": {
+        "properties": {
+          "net_all_kwh": {
+            "type": "number",
+            "title": "Net All Kwh"
+          },
+          "net_elec_kwh": {
+            "type": "number",
+            "title": "Net Elec Kwh"
+          },
+          "consumption_kwh": {
+            "type": "number",
+            "title": "Consumption Kwh"
+          },
+          "status_label": {
+            "type": "string",
+            "title": "Status Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "net_all_kwh",
+          "net_elec_kwh",
+          "consumption_kwh",
+          "status_label"
+        ],
+        "title": "RecommendationsBaseline"
+      },
+      "RecommendationsResponse": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "baseline": {
+            "$ref": "#/components/schemas/RecommendationsBaseline"
+          },
+          "recommendations": {
+            "items": {
+              "$ref": "#/components/schemas/Recommendation"
+            },
+            "type": "array",
+            "title": "Recommendations"
+          },
+          "rules_evaluated": {
+            "type": "integer",
+            "title": "Rules Evaluated"
+          },
+          "rules_triggered": {
+            "type": "integer",
+            "title": "Rules Triggered"
+          },
+          "provisional": {
+            "type": "boolean",
+            "title": "Provisional",
+            "default": false
+          },
+          "provisional_reason": {
+            "type": "string",
+            "title": "Provisional Reason",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "baseline",
+          "recommendations",
+          "rules_evaluated",
+          "rules_triggered"
+        ],
+        "title": "RecommendationsResponse",
+        "description": "E6: the ranked list for one run."
+      },
+      "RecommendedChange": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "before": {
+            "anyOf": [
+              {},
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "after": {
+            "anyOf": [
+              {},
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "unit"
+        ],
+        "title": "RecommendedChange",
+        "description": "One input a rule would change."
+      },
+      "RunBasis": {
+        "properties": {
+          "hdd18": {
+            "type": "number",
+            "title": "Hdd18"
+          },
+          "station_name": {
+            "type": "string",
+            "title": "Station Name"
+          },
+          "station_distance_km": {
+            "type": "number",
+            "title": "Station Distance Km"
+          },
+          "weather_file": {
+            "type": "string",
+            "title": "Weather File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hdd18",
+          "station_name",
+          "station_distance_km",
+          "weather_file"
+        ],
+        "title": "RunBasis",
+        "description": "The climate figures this run used.\n\nNot Output 1.2 (David's climate card); just enough context to read the\nresults, and a record of which weather file produced them."
+      },
+      "RunResponse": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          },
+          "parent_run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Run Id"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "engine_version": {
+            "type": "string",
+            "title": "Engine Version"
+          },
+          "defaults_hash": {
+            "type": "string",
+            "title": "Defaults Hash"
+          },
+          "status_label": {
+            "type": "string",
+            "title": "Status Label"
+          },
+          "basis": {
+            "$ref": "#/components/schemas/RunBasis"
+          },
+          "outputs": {
+            "$ref": "#/components/schemas/Outputs"
+          },
+          "validation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValidationReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "project_id",
+          "created_at",
+          "engine_version",
+          "defaults_hash",
+          "status_label",
+          "basis",
+          "outputs"
+        ],
+        "title": "RunResponse"
+      },
+      "RunSummary": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "parent_run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Run Id"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "engine_version": {
+            "type": "string",
+            "title": "Engine Version"
+          },
+          "defaults_hash": {
+            "type": "string",
+            "title": "Defaults Hash"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "run_id",
+          "parent_run_id",
+          "created_at",
+          "engine_version",
+          "defaults_hash"
+        ],
+        "title": "RunSummary"
+      },
+      "RunsOut": {
+        "properties": {
+          "option_id": {
+            "type": "string",
+            "title": "Option Id"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/RunSummary"
+            },
+            "type": "array",
+            "title": "Runs"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "option_id",
+          "runs"
+        ],
+        "title": "RunsOut"
+      },
+      "SaveInputs": {
+        "properties": {
+          "inputs": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/InputRow"
+            },
+            "type": "object",
+            "title": "Inputs"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "inputs"
+        ],
+        "title": "SaveInputs",
+        "description": "The option's complete input set, keyed by dotted input name (\"envelope.ach50\").\n\nIt replaces whatever was stored: a key left out is cleared, so the front end\ncan remove a value by not sending it."
+      },
+      "SavedProperty": {
+        "properties": {
+          "property_id": {
+            "type": "string",
+            "title": "Property Id"
+          },
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          },
+          "saved_at": {
+            "type": "string",
+            "title": "Saved At"
+          },
+          "lookup": {
+            "$ref": "#/components/schemas/PropertyLookup"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "property_id",
+          "project_id",
+          "saved_at",
+          "lookup"
+        ],
+        "title": "SavedProperty"
+      },
+      "SearchOut": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/AddressMatch"
+            },
+            "type": "array",
+            "title": "Results"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "query",
+          "results"
+        ],
+        "title": "SearchOut"
+      },
+      "SpaceHeating": {
+        "properties": {
+          "demand_kwh": {
+            "type": "number",
+            "title": "Demand Kwh"
+          },
+          "demand_intensity_kwh_per_m2": {
+            "type": "number",
+            "title": "Demand Intensity Kwh Per M2"
+          },
+          "loss_kwh": {
+            "type": "number",
+            "title": "Loss Kwh"
+          },
+          "solar_gain_kwh": {
+            "type": "number",
+            "title": "Solar Gain Kwh"
+          },
+          "solar_utilization": {
+            "type": "number",
+            "title": "Solar Utilization"
+          }
+        },
+        "type": "object",
+        "required": [
+          "demand_kwh",
+          "demand_intensity_kwh_per_m2",
+          "loss_kwh",
+          "solar_gain_kwh",
+          "solar_utilization"
+        ],
+        "title": "SpaceHeating",
+        "description": "Output 2.3: space-heating demand, before any heating system is applied."
+      },
+      "UnmatchedReading": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "title": "Value"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label"
+        ],
+        "title": "UnmatchedReading",
+        "description": "A reading whose label Table 38 does not cover, listed so it is not lost."
+      },
+      "ValidationCase": {
+        "properties": {
+          "case": {
+            "type": "string",
+            "title": "Case",
+            "default": "test_house"
+          }
+        },
+        "type": "object",
+        "title": "ValidationCase",
+        "description": "Which published case to validate against."
+      },
+      "ValidationCheck": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "engine": {
+            "type": "number",
+            "title": "Engine"
+          },
+          "sheet": {
+            "type": "number",
+            "title": "Sheet"
+          },
+          "difference": {
+            "type": "number",
+            "title": "Difference"
+          },
+          "checked": {
+            "type": "boolean",
+            "title": "Checked"
+          },
+          "passed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passed"
+          },
+          "verdict": {
+            "type": "string",
+            "title": "Verdict"
+          },
+          "provisional": {
+            "type": "boolean",
+            "title": "Provisional",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "engine",
+          "sheet",
+          "difference",
+          "checked",
+          "verdict"
+        ],
+        "title": "ValidationCheck",
+        "description": "One line of Output 7.4: the engine against the published sheet."
+      },
+      "ValidationReport": {
+        "properties": {
+          "case": {
+            "type": "string",
+            "title": "Case"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "tolerance": {
+            "type": "number",
+            "title": "Tolerance"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationCheck"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ValidationSummary"
+          },
+          "provisional": {
+            "type": "boolean",
+            "title": "Provisional",
+            "default": false
+          },
+          "provisional_reason": {
+            "type": "string",
+            "title": "Provisional Reason",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "case",
+          "title",
+          "source",
+          "description",
+          "tolerance",
+          "checks",
+          "summary"
+        ],
+        "title": "ValidationReport",
+        "description": "E9: how the engine compares with the one house that has published figures."
+      },
+      "ValidationSummary": {
+        "properties": {
+          "checked": {
+            "type": "integer",
+            "title": "Checked"
+          },
+          "passed": {
+            "type": "integer",
+            "title": "Passed"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "reported": {
+            "type": "integer",
+            "title": "Reported"
+          }
+        },
+        "type": "object",
+        "required": [
+          "checked",
+          "passed",
+          "failed",
+          "reported"
+        ],
+        "title": "ValidationSummary"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "projects",
+      "description": "Projects (one property each), their design options, and each option's inputs. Start here."
+    },
+    {
+      "name": "properties",
+      "description": "Find a house by address search or map click (City of Calgary open data) and attach it to a project (D4)."
+    },
+    {
+      "name": "assessments",
+      "description": "Run an option (E1), and read a run's results, assumptions (E3), comparison (E5), recommendations (E6) and report (E8)."
+    },
+    {
+      "name": "documents",
+      "description": "Review and confirm values read off an uploaded document (E7). Upload itself (D6) is postponed."
+    },
+    {
+      "name": "health",
+      "description": "Liveness and readiness, for the hosting platform."
+    }
+  ]
+}

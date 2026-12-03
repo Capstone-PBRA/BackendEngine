@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pbra"
+version = "0.1.0"
+description = "Net-zero energy estimate for Calgary single-detached homes: calculation engine and API"
+readme = "README.md"
+requires-python = ">=3.11"
+# The calculation engine's own needs. The API, the Streamlit app and the test
+# tools are extras, so the container can install the API without Streamlit.
+dependencies = [
+    "pandas==3.1.0",
+    "numpy==2.5.4",
+    "pvlib==0.16.1",
+    "pydantic==2.14.1",
+    "pyyaml==6.0.3",
+    # pandas needs it to read data/clean/weather.parquet
+    "pyarrow==26.0.0",
+]
+
+[project.optional-dependencies]
+api = [
+    "fastapi==0.165.0",
+    "uvicorn==0.54.0",
+    # database (D1/D2): PostgreSQL + PostGIS through SQLAlchemy Core, migrations by Alembic
+    "sqlalchemy==2.1.9",
+    "psycopg[binary]==3.3.9",
+    "geoalchemy2==0.21.0",
+    "alembic==1.20.1",
+]
+app = [
+    "streamlit==1.66.1",
+]
+dev = [
+    "pytest==9.1.1",
+    # used by fastapi.testclient
+    "httpx==0.29.0",
+]
+
+# Install editable only (pip install -e .): engine/, api/ and the settings find
+# config/ and data/ relative to the repo, which a regular install would not copy.
+[tool.setuptools.packages.find]
+include = ["engine*", "api*"]
