@@ -71,6 +71,22 @@ az identity federated-credential list --identity-name $ID --resource-group $RG `
 
 **You should see:** `github-main   repo:Capstone-PBRA/BackendEngine:ref:refs/heads/main`.
 
+**Some organisations use ID-based subjects.** GitHub can put the owner's and repo's
+numeric IDs in the subject, e.g.
+`repo:Capstone-PBRA@346052337/BackendEngine@1428971213:ref:refs/heads/main`. Then
+`azure/login` fails, and its log shows the real value on the line `subject claim - ...`.
+Add a second credential with that exact text (it's not a secret; keep the first one):
+
+```powershell
+az identity federated-credential create --name github-main-ids `
+  --identity-name $ID --resource-group $RG `
+  --issuer "https://token.actions.githubusercontent.com" `
+  --subject "<the subject claim from the azure/login log>" `
+  --audiences "api://AzureADTokenExchange"
+```
+
+Wait a minute, then re-run the failed job.
+
 ### A3. Let it update the app (Contributor on the resource group)
 
 **What and why:** The workflow runs `az containerapp update`, which needs write access.
@@ -302,7 +318,7 @@ Time from merge to `Live`: aim for under 10 minutes. CI takes ~3–4, the build 
 
 | Error | Meaning | Fix |
 |---|---|---|
-| `AADSTS700213` / `No matching federated identity record found` | The subject doesn't match | A2: subject must be exactly `repo:Capstone-PBRA/BackendEngine:ref:refs/heads/main` (case matters) |
+| `AADSTS700213` / `No matching federated identity record found` | The subject doesn't match | A2: the subject must equal the `subject claim` line in the azure/login log, character for character (case matters; it may contain `@` IDs) |
 | `AuthorizationFailed` on `containerapp update` | The role isn't applied yet, or is missing | A3; wait 5 minutes after assigning |
 | `denied: permission_denied` when pushing to ghcr.io | The organisation blocks Actions from writing packages | Org → Settings → Actions → Workflow permissions; or package settings → Manage Actions access → add this repo with Write |
 | App revision fails: `unauthorized` pulling the image | The package is private | Make the package public (guide 02 D6), or tell Claude to add registry credentials |
