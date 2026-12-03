@@ -15,7 +15,7 @@ interactive docs at `/docs` on any running API.
 |---|---|---|
 | **Mock** (use this now) | `http://localhost:4010` | Every endpoint, made-up data of the right shape. See [the mock](#the-mock) below. |
 | **Local API** | `http://localhost:8000` | `uvicorn api.main:app`; real calculations |
-| **Azure** | *to be added when deployed* | Same paths |
+| **Azure** | `https://pbra-api.redground-56ab2195.canadacentral.azurecontainerapps.io` | Live. Every endpoint with real responses: [endpoints.md](endpoints.md) |
 
 - **No login.** A project is opened by its id; keep the id (e.g. in the URL) to come back to it.
 - **CORS** allows `http://localhost:3000` and `http://localhost:5173`. Tell David your
