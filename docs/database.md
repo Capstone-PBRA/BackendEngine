@@ -171,7 +171,7 @@ python scripts/load_opendata.py                 # Thorncliffe / Huntington Hills
 python scripts/load_opendata.py --area city     # the whole city, roughly 5-10 minutes
 ```
 
-For Azure, set `PBRA_DATABASE_URL` to the Azure server (guide 02, A4 allows your laptop
+For Azure, follow guide 02 Part E (`docs/azure/02-resources.md`): set `PBRA_DATABASE_URL` to the Azure server (A4 allows your laptop
 through the firewall) and run the same command from your laptop.
 
 - **All or nothing.** A load runs in one transaction: it inserts new dataset rows,

@@ -52,17 +52,34 @@ az login
 ```
 
 **You should see:** a browser sign-in, then a table of subscriptions in the terminal.
-Pick the one named **Azure for Students** when asked.
+Pick your student subscription when asked. Its **name varies** (it may be "Azure for
+Students", or a generic "Azure subscription 1" under your school's tenant), so go by
+what it is, not its name.
 
-List your subscriptions and make sure the right one is the default:
+List your subscriptions. If there's only one, it's already the default and there's
+nothing to set. If there are several, set yours by its **ID** (names can repeat):
 
 ```powershell
 az account list --output table
-az account set --subscription "Azure for Students"
+az account set --subscription "<the SubscriptionId of yours>"   # only if you have several
 az account show --query "{name:name, id:id, tenant:tenantId, user:user.name}" --output table
 ```
 
-**Check:** `az account show` names **Azure for Students**, with your account under `user`.
+Confirm it really is a student offer (this decides the $100 credit and the region limits):
+
+```powershell
+$SUB_ID = az account show --query id -o tsv
+az rest --method get --url "https://management.azure.com/subscriptions/$($SUB_ID)?api-version=2022-12-01" `
+  --query subscriptionPolicies.quotaId -o tsv
+```
+
+**Check:** the quota id starts with `AzureForStudents` (student credit) or `FreeTrial`
+(the Azure free account: credit for the first 30 days, plus 12 months of free services
+that include a B1ms PostgreSQL server). Both work for PBRA. For `FreeTrial`, check how
+many days of trial are left in the portal (Subscriptions → your subscription → Overview):
+it must last past the demo. If it says something else (e.g. `EnterpriseAgreement` or
+`Sponsored`), the subscription belongs to the school, not to you: stop and tell Claude,
+because the budget and cost steps differ.
 
 ---
 
@@ -97,6 +114,11 @@ $SUFFIX = "dv7k2"   # <-- change to your own 4-6 lowercase letters/digits
 `$REPO    = "Capstone-PBRA/BackendEngine"
 `$IMAGE   = "ghcr.io/capstone-pbra/backendengine"
 "@ | Set-Content -Encoding utf8 "$HOME\pbra-azure.ps1"
+
+# Windows blocks running .ps1 files by default. Allow your own local scripts (once per
+# user; downloaded scripts still need a signature). Guide 02 needs it too, for the
+# Python virtual environment's Activate.ps1.
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
 
 . "$HOME\pbra-azure.ps1"
 "$RG in $LOC, subscription $SUB"
@@ -251,7 +273,7 @@ through you, and through the `/health` endpoint once it's deployed.
 
 ## Done when (T03)
 
-- [ ] `az account show` shows Azure for Students
+- [ ] `az account show` shows your student subscription, and its quota id starts with `AzureForStudents` or `FreeTrial`
 - [ ] All six providers show `Registered`
 - [ ] `rg-pbra` exists in an allowed region
 - [ ] Budget created, or noted in Teams as unavailable

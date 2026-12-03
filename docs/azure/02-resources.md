@@ -17,7 +17,8 @@ Prerequisite: guide 01 done. Start every PowerShell window with:
 ```
 
 Order: **do Part A (database) today.** It takes the longest, and it's the most likely to
-hit a student-subscription limit. Parts B–D can follow.
+hit a student-subscription limit. Parts B–D can follow, and Part E (loading the City of
+Calgary data) comes last, once the API is running.
 
 > Secrets you'll create here: the **database password**, the **storage connection
 > string**, the **Document Intelligence key**. Each step says to put it in your password
@@ -78,8 +79,10 @@ az postgres flexible-server show --resource-group $RG --name $PG `
 **What and why:** The server can hold several databases. The app uses one called `pbra`.
 
 ```powershell
-az postgres flexible-server db create --resource-group $RG --server-name $PG --database-name $PG_DB
+az postgres flexible-server db create --resource-group $RG --server-name $PG --name $PG_DB
 ```
+
+(Older Azure CLI versions called this option `--database-name`; current ones use `--name`.)
 
 **Check:** `az postgres flexible-server db list --resource-group $RG --server-name $PG --output table` lists `pbra`.
 
@@ -117,6 +120,18 @@ az postgres flexible-server parameter show --resource-group $RG --server-name $P
 - **Your laptop's public IP**, so you can load the City of Calgary data and run
   migrations from home. If your IP changes (another network), add a new rule.
 
+Current Azure CLI versions create the server (A1) with public network access **off**, and
+firewall rules are refused until it's on (`Firewall rule operations are not supported for
+a server without public access enabled`). Turn it on first; with no rules yet, it still
+admits nobody:
+
+```powershell
+az postgres flexible-server update --resource-group $RG --name $PG --public-access Enabled
+az postgres flexible-server show --resource-group $RG --name $PG --query network.publicNetworkAccess -o tsv
+```
+
+**You should see:** `Enabled`. Then add the two rules:
+
 ```powershell
 az postgres flexible-server firewall-rule create --resource-group $RG --server-name $PG `
   --name AllowAzureServices --start-ip-address 0.0.0.0 --end-ip-address 0.0.0.0
@@ -131,13 +146,24 @@ az postgres flexible-server firewall-rule create --resource-group $RG --server-n
 ### A5. Prove PostGIS works
 
 **What and why:** One query confirms the network path, the password, and the extension
-allow-list all at once. The first time, `az` offers to install its `rdbms-connect`
-extension; answer `y`.
+allow-list all at once. It connects with the Python database driver the project already
+uses (the `az ... execute` command older guides use is no longer in the Azure CLI).
+
+**Do A6 first** (it builds `$DB_URL`), then come back here. In the repo, with its virtual
+environment active:
 
 ```powershell
-az postgres flexible-server execute --name $PG --admin-user $PG_USER --admin-password $PG_PASSWORD `
-  --database-name $PG_DB `
-  --querytext "CREATE EXTENSION IF NOT EXISTS postgis; CREATE EXTENSION IF NOT EXISTS pg_trgm; SELECT postgis_version();"
+cd "$HOME\Desktop\CODING PROJECTS\Capstone\BackendEngine"
+.\.venv\Scripts\Activate.ps1
+$env:PBRA_DATABASE_URL = $DB_URL
+@'
+import os, psycopg
+with psycopg.connect(os.environ["PBRA_DATABASE_URL"], connect_timeout=15) as conn:
+    conn.execute("CREATE EXTENSION IF NOT EXISTS postgis")
+    conn.execute("CREATE EXTENSION IF NOT EXISTS pg_trgm")
+    print(conn.execute("SELECT postgis_version()").fetchone()[0])
+'@ | python -
+Remove-Item Env:PBRA_DATABASE_URL
 ```
 
 **You should see:** a version such as `3.4 USE_GEOS=1 USE_PROJ=1 USE_STATS=1`.
@@ -380,8 +406,21 @@ docker push "$($IMAGE):manual"
    GitHub → the **Capstone-PBRA** organisation → **Packages** → `backendengine` →
    **Package settings** → Change visibility → **Public**. The image contains code but
    no secrets.
-   (If the organisation doesn't allow public packages, tell Claude: the app then needs
-   registry credentials instead.)
+   **If the organisation doesn't allow public packages**, give the app a read-only
+   credential instead: create a second classic token with **only `read:packages`**,
+   expiring after the demo, and store it in your password manager as
+   `PBRA GHCR pull token`. Then:
+
+   ```powershell
+   az containerapp registry set --name $APP --resource-group $RG --server ghcr.io `
+     --username $GH_USER --password (Read-Host "Paste the read:packages token")
+   az containerapp registry list --name $APP --resource-group $RG --output table
+   ```
+
+   The app keeps the token as a secret and uses it for every pull, including the
+   pipeline's deploys (guide 03). It belongs to your GitHub account, so note it in the
+   handoff: when it expires or you leave the organisation, pulls fail until someone runs
+   this step with a new token.
 
 ```powershell
 az containerapp ingress update --name $APP --resource-group $RG --target-port 8000
@@ -417,6 +456,126 @@ az containerapp update --name $APP --resource-group $RG --min-replicas 0   # aft
 
 ---
 
+## Part E. Load the City of Calgary open data (D3)
+
+The address search and map lookup (`/v1/properties/...`) read the City's addresses,
+building outlines and heights from the database. A fresh Azure database has none, so
+until this is done those endpoints answer **503 `open_data_unavailable`**. Everything
+else works without it.
+
+You run the loader **from your laptop**: it downloads from the City's portal
+(data.calgary.ca) and writes straight into the Azure database. That's why A4 let your
+laptop through the firewall.
+
+### E1. Check the database is reachable and has its tables
+
+**What and why:** The loader writes into tables the migrations create. The API ran the
+migrations itself when it first started (D6), so normally there's nothing to do; running
+them again is harmless (they skip what's done, and a lock stops two runs clashing).
+
+If you stopped the server (guide 04), start it first and wait 1–3 minutes:
+
+```powershell
+az postgres flexible-server start --resource-group $RG --name $PG
+```
+
+Then, in the repo with its virtual environment active:
+
+```powershell
+cd "$HOME\Desktop\CODING PROJECTS\Capstone\BackendEngine"
+.\.venv\Scripts\Activate.ps1
+$env:PBRA_DATABASE_URL = Read-Host "Paste the 'PBRA database URL' from your password manager"
+alembic upgrade head
+alembic current
+```
+
+**You should see:** `alembic current` prints `0002_opendata (head)`.
+
+The URL is held only in this PowerShell window's memory; it isn't saved anywhere and
+goes when you close the window.
+
+### E2. Load the data
+
+**What and why:** The default area is a 3 km box over Thorncliffe / Huntington Hills
+(1960s–70s houses like the test house): about 4,700 addresses and 7,100 buildings, in
+well under a minute on a home connection. The whole city is about 420,000 addresses and
+510,000 buildings, roughly 1 GB in the database. It hasn't been timed against Azure yet;
+expect 10–20 minutes, since the data goes up over your home connection. Only do it if the
+demo needs other neighbourhoods.
+
+```powershell
+python scripts/load_opendata.py
+```
+
+**You should see** progress lines, then a summary like:
+
+```
+Done in 40 s. Current open data:
+  addresses     9zvu-p8uz  version 2026-11-26T14:18:16+00:00  stored 4,661  skipped 0  (dataset id 1)
+  buildings     uc4c-6kbd  version 2026-12-01T14:14:23+00:00  stored 7,108  skipped 0  (dataset id 2)
+  buildings_3d  cchr-krqg  version 2023-01-11T16:11:26+00:00  stored 7,073  skipped 0  (dataset id 3)
+  outlines with a height: 6,761
+  previous loads replaced: 0
+```
+
+The numbers change slightly as the City updates its data. A load is all-or-nothing: if
+it stops partway (network drop, laptop sleeps), nothing is changed, and you just run it
+again. Running it again later replaces the previous load with fresh data.
+
+**Whole city instead** (optional):
+
+```powershell
+python scripts/load_opendata.py --area city
+```
+
+When it's finished, clear the URL from this window:
+
+```powershell
+Remove-Item Env:PBRA_DATABASE_URL
+```
+
+### E3. Check it through the API
+
+**What and why:** This proves the deployed API sees the data: search, then look up the
+house. `$FQDN` (the app's address, from D5) isn't kept between windows, so read it again
+first.
+
+```powershell
+. "$HOME\pbra-azure.ps1"
+$FQDN = az containerapp show --name $APP --resource-group $RG --query properties.configuration.ingress.fqdn -o tsv
+"App address: $FQDN"
+```
+
+**Check:** it prints `App address: pbra-api.<something>.canadacentral.azurecontainerapps.io`.
+If it's blank, the `az` command failed: run it again and read its error.
+
+```powershell
+$found = Invoke-RestMethod "https://$FQDN/v1/properties/search?q=103%20huntford"
+$found.results | Select-Object -First 3 address, address_id
+$ADDR_ID = $found.results[0].address_id
+(Invoke-RestMethod "https://$FQDN/v1/properties/lookup?address_id=$ADDR_ID").measurements
+```
+
+(Don't call it `$id`: PowerShell ignores case, so `$id` would overwrite `$ID`, the
+deploy identity's name from your settings file, which guide 03 needs.)
+
+**You should see:** `103 HUNTFORD CL NE` first, then its measurements: a footprint area
+around 218 m², an aspect ratio, an orientation and a height.
+
+**Common errors:**
+- `PBRA_DATABASE_URL is not set`: E1's `$env:PBRA_DATABASE_URL = ...` line wasn't run in
+  this window.
+- `connection timeout` or `could not connect`: the server is stopped (start it, E1), or
+  your public IP changed (add a firewall rule for the new one, A4).
+- `relation "opendata_datasets" does not exist`: the tables aren't there yet. Run
+  `alembic upgrade head` (E1).
+- `portal refused ... HTTP 400`: the City changed a dataset. Send Claude the message.
+- The API still answers **503 `open_data_unavailable`** after a good load: the app's
+  `database-url` secret (D3) points at a different database from the URL you loaded into.
+  Check both end in `/pbra?sslmode=require` on the same host.
+
+---
+
 ## Done when (D7)
 
 - [ ] `postgis_version()` answers from the Azure database (A5)
@@ -424,6 +583,7 @@ az containerapp update --name $APP --resource-group $RG --min-replicas 0   # aft
 - [ ] Document Intelligence endpoint and key saved (C2)
 - [ ] The app URL answers, first with the placeholder (D2), then `/health` with the PBRA image (D6)
 - [ ] Secrets and `PBRA_` settings set (D3, D4), CORS set (D5)
+- [ ] City of Calgary data loaded, and `103 HUNTFORD CL NE` found through the Azure URL (E2, E3)
 - [ ] App URL posted in Teams; secrets only in your password manager
 
 **Next:** guide 03 makes every merge to `main` deploy automatically.
